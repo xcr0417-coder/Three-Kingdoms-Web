@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>三國志11 威力加強版戰棋模擬器 v5.0（圍棋選城二分天下／強行搶港／鬼謀水火）</title>
+<title>三國志11 威力加強版戰棋模擬器 v6.0（官渡之戰／投石陣型／糧道補給／圍棋選城）</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
@@ -17,9 +17,9 @@
     min-height: 48px; background: linear-gradient(90deg, #1f2429, #2c241d, #1f2429);
     border-bottom: 2px solid #8c6d3f;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    padding: 5px 10px; gap: 5px; font-size: 12.5px; flex-shrink: 0;
+    padding: 5px 10px; gap: 5px; font-size: 12px; flex-shrink: 0;
   }
-  .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .badge {
     background: #2b3138; border: 1px solid #8c6d3f;
     padding: 4px 7px; border-radius: 4px; font-weight: bold; color: #f3d28b;
@@ -27,11 +27,13 @@
   }
   .btn-top {
     background: #5c4322; color: #fff4d8; border: 1px solid #c99e57;
-    padding: 5px 9px; border-radius: 4px; cursor: pointer; font-weight: bold;
-    font-size: 12px; transition: 0.15s; touch-action: manipulation; white-space: nowrap;
+    padding: 5px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;
+    font-size: 11.5px; transition: 0.15s; touch-action: manipulation; white-space: nowrap;
   }
   .btn-top:hover:not(:disabled) { background: #7d5b2e; }
   .btn-top:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-guandu { background: #6e351e; border-color: #ff9c6e; color: #ffede6; }
+  .btn-guandu:hover:not(:disabled) { background: #8f4628; }
   .btn-go { background: #4b326e; border-color: #b78cff; color: #f4ebff; }
   .btn-go:hover:not(:disabled) { background: #644391; }
   .btn-newgen { background: #265947; border-color: #6fd4ad; color: #e3fff4; }
@@ -55,7 +57,7 @@
 
   /* 右側控制與情報面板 */
   #sidebar {
-    width: 335px; flex-shrink: 0; background: #1c2024; border-left: 2px solid #8c6d3f;
+    width: 340px; flex-shrink: 0; background: #1c2024; border-left: 2px solid #8c6d3f;
     display: flex; flex-direction: column; padding: 8px; gap: 6px;
     overflow-y: auto;
   }
@@ -91,7 +93,7 @@
   #cmd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .cmd-btn {
     background: #2f3740; color: #ece6d8; border: 1px solid #756244;
-    padding: 6px 4px; min-height: 32px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
+    padding: 5px 4px; min-height: 31px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
     text-align: center; transition: 0.12s; touch-action: manipulation;
   }
   .cmd-btn:hover:not(:disabled), .cmd-btn:active:not(:disabled) { background: #46525e; border-color: #f3d28b; }
@@ -104,7 +106,7 @@
   .cmd-trap { border-color: #e07a38; color: #ffd1b3; }
 
   /* 戰報紀錄 */
-  .log-panel { flex: 1; display: flex; flex-direction: column; min-height: 105px; flex-shrink: 1; }
+  .log-panel { flex: 1; display: flex; flex-direction: column; min-height: 100px; flex-shrink: 1; }
   #log-box {
     flex: 1; overflow-y: auto; font-size: 12px; line-height: 1.42;
     background: #15181b; padding: 6px; border-radius: 4px; border: 1px solid #383e45;
@@ -230,13 +232,14 @@
   <div class="top-group">
     <span class="badge" id="turn-info">255年 7月 上旬 (第1回合)</span>
     <span class="badge" id="phase-info" style="color:#6ec6ff;">藍軍行動階段</span>
-    <span class="badge" id="tp-info">藍軍TP:0 ｜ 紅軍TP:0</span>
+    <span class="badge" id="tp-info">藍TP:0 ｜ 紅TP:0</span>
   </div>
   <div class="top-group">
-    <button class="btn-top btn-go" id="btn-godraft" onclick="openGoDraftModal()">♟️圍棋選城開局</button>
+    <button class="btn-top btn-guandu" onclick="loadGuanduScenario()">⚔️官渡劇本</button>
+    <button class="btn-top btn-go" id="btn-godraft" onclick="openGoDraftModal()">♟️圍棋選城</button>
     <button class="btn-top" id="btn-mode-toggle" onclick="toggleGameMode()">🤖 對戰AI</button>
-    <button class="btn-top btn-save" id="btn-saveload" onclick="openSaveLoadModal()">💾存檔／讀檔</button>
-    <button class="btn-top btn-newgen" id="btn-newgen" onclick="openNewGenModal()">✨新武將登錄</button>
+    <button class="btn-top btn-save" id="btn-saveload" onclick="openSaveLoadModal()">💾存檔</button>
+    <button class="btn-top btn-newgen" id="btn-newgen" onclick="openNewGenModal()">✨新武將</button>
     <button class="btn-top" id="btn-deputy" onclick="openFormationModal()">⚔️兵裝／副將</button>
     <button class="btn-top" id="btn-tech" onclick="researchTech()" disabled>科技研發(50TP)</button>
     <button class="btn-top btn-end" id="btn-endturn" onclick="endActiveFactionTurn()">結束本旬</button>
@@ -255,12 +258,12 @@
         <span id="unit-faction">未選擇</span>
       </div>
       <div id="unit-details" style="font-size:12px; color:#b8b2a6;">
-        點擊地圖上的部隊、城池、港口或軍事建築查看情報。可點擊上方<b>「♟️圍棋選城開局」</b>體驗二分天下輪流落子佈局！
+        點擊部隊、城池或港口查看情報。可體驗<b>「⚔️官渡劇本」</b>（投石陣型對決聯軍）或<b>「♟️圍棋選城」</b>二分天下！
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title"><span>部隊指令</span><span style="font-size:11px;color:#cfa8ff;">圍棋大局觀競技版</span></div>
+      <div class="panel-title"><span>部隊指令</span><span style="font-size:11px;color:#ff9c6e;">官渡投石陣型／糧道版</span></div>
       <div id="cmd-list">
         <button class="cmd-btn" id="cmd-move" onclick="setMode('move')" disabled>移動</button>
         <button class="cmd-btn cmd-march" id="cmd-march" onclick="activateForcedMarch()" disabled>🐎強行+3格(-15氣)</button>
@@ -273,6 +276,8 @@
         <button class="cmd-btn cmd-special" id="cmd-detonate" onclick="setMode('detonate')" disabled>💥引爆火船</button>
         <button class="cmd-btn cmd-duel" id="cmd-duel" onclick="setMode('duel')" disabled>⚔️武將單挑(-15氣)</button>
         <button class="cmd-btn cmd-duel" id="cmd-debate" onclick="setMode('debate')" disabled>💬軍師舌戰(-15氣)</button>
+        <button class="cmd-btn cmd-build" id="cmd-repair" onclick="setMode('repair')" disabled>🔨修繕工事(-10氣)</button>
+        <button class="cmd-btn cmd-build" id="cmd-build_catapult_tower" onclick="setMode('build_catapult_tower')" disabled>☄️建投石台(-20氣)</button>
         <button class="cmd-btn cmd-build" id="cmd-build_tower" onclick="setMode('build_tower')" disabled>🏹建箭樓(-15氣)</button>
         <button class="cmd-btn cmd-build" id="cmd-build_camp" onclick="setMode('build_camp')" disabled>⛺建陣(-15氣)</button>
         <button class="cmd-btn cmd-build" id="cmd-build_drum" onclick="setMode('build_drum')" disabled>🥁鼓樂台(-15氣)</button>
@@ -337,7 +342,7 @@
       <span style="font-size:11.5px; color:#6ec6ff;">共 3 組存檔槽</span>
     </div>
     <p style="font-size:12px; color:#bbb; margin:0 0 10px 0;">
-      可隨時保存當前戰場進度（含雙軍城池歸屬、港口占領、兵裝位置、火船陷阱與科技等級），關閉瀏覽器後仍可讀取續戰。
+      可隨時保存當前戰場進度（含雙軍城池歸屬、港口占領、投石陣地、火船陷阱與科技等級），關閉瀏覽器後仍可讀取續戰。
     </p>
     <div id="saveload-slots-container"></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; border-top:1px solid #4a3d29; padding-top:10px;">
@@ -395,6 +400,7 @@
           <option value="spear">🔱 槍兵（戰法：突出擊退）</option>
           <option value="halberd">🪓 戟兵（戰法：熊手拉扯）</option>
           <option value="bow">🏹 弩兵（戰法：亂射7格）</option>
+          <option value="catapult">🪨 投石（戰法：投石轟擊）</option>
           <option value="jinglan">🏯 井闌（戰法：火矢攻城）</option>
           <option value="siege">🚜 衝車（戰法：衝撞破城）</option>
         </select>
@@ -410,6 +416,10 @@
     <div class="ng-row" style="margin-bottom:6px;">
       <span>專屬特技</span>
       <select id="ng-skill" onchange="syncNewGenUI()" style="width:235px;">
+        <option value="猛者">猛者（戰法位移撞擊使敵主將負傷-12武統）</option>
+        <option value="捕縛">捕縛（近戰擊破敵軍100%俘虜敵將）</option>
+        <option value="築城">築城（修繕工事建築與城池耐久恢復加倍）</option>
+        <option value="勇將">勇將（武力高於敵方時所有戰法必暴擊）</option>
         <option value="鬼謀">鬼謀（計略射程+1格・水上火攻破城）</option>
         <option value="威風">威風（攻擊命中額外削減敵軍20氣力）</option>
         <option value="輔佐">輔佐（鄰接友軍攻擊時自動連攜追擊）</option>
@@ -450,7 +460,7 @@
   <div class="modal-box">
     <div class="panel-title"><span>⚔️ 出陣兵裝選擇 ＆ 副將配置</span></div>
     <p style="font-size:12px; color:#ccc; margin-top:0; line-height:1.45;">
-      選擇適合對手的<b>兵裝</b>與<b>副將</b>（更換兵裝需 5 氣力，第1回合免費）。注意：<b>互相厭惡</b>武將同隊將使智力暴跌並失去神算；若開啟競技規則則禁止「輔佐＋威風」同隊連攜。
+      選擇適合對手的<b>兵裝</b>與<b>副將</b>（更換兵裝需 5 氣力，第1回合免費）。前排槍戟列陣、後方【🪨投石】與【☄️投石台】齊射、工兵【🔨修繕】維持陣線，即為官渡王牌「投石陣型」！
     </p>
     <div id="deputy-config-list" style="display:flex; flex-direction:column; gap:9px; margin:10px 0;"></div>
     <div style="text-align:right;">
@@ -523,6 +533,10 @@
 <script>
 // ==================== 1. 武將、特技、兵裝與軍事建築資料庫 ====================
 const SKILL_DESCRIPTIONS = {
+  '猛者': '【猛者】施展槍兵【突出】或戟兵【熊手】造成位移／撞擊時，100% 使敵方主將負傷（統率、武力暫降12點）！',
+  '捕縛': '【捕縛】近戰（距離1格）擊破敵軍部隊時，100% 俘虜敵方主將（納為副將或換取 +35 TP）！',
+  '築城': '【築城】執行【🔨修繕工事】時，為友方軍事建築（投石台／箭樓／陣）與城池恢復的耐久度加倍（+1,800）！',
+  '勇將': '【勇將】武力高於敵方時，施展任何兵種戰法必定觸發暴擊（1.45倍傷害）！',
   '鬼謀': '【鬼謀】計略（火計、混亂）射程 +1 格（達3格），水上施放火計可重創沿江非不破水城！',
   '威風': '【威風】攻擊或戰法命中時，額外削減目標部隊 20 點氣力，使敵軍無法施放戰法。',
   '輔佐': '【輔佐】當鄰接友軍攻擊敵軍時，自動發動支援連攜追擊！',
@@ -540,41 +554,50 @@ const SKILL_DESCRIPTIONS = {
 };
 
 const GENERALS = {
-  zhuge:     { id:'zhuge',     name:'諸葛亮', ldr:92, war:38, int:100, naval:'A', troop:'bow',     skill:'神算', dislike:['weiyan'] },
-  zhaoyun:   { id:'zhaoyun',   name:'趙雲',   ldr:91, war:96, int:76,  naval:'A', troop:'cavalry', skill:'洞察', dislike:[] },
-  guanyu:    { id:'guanyu',    name:'關羽',   ldr:95, war:97, int:75,  naval:'A', troop:'halberd', skill:'神將', dislike:[] },
-  zhangfei:  { id:'zhangfei',  name:'張飛',   ldr:85, war:98, int:30,  naval:'B', troop:'spear',   skill:'鬥神', dislike:[] },
-  huang:     { id:'huang',     name:'黃忠',   ldr:86, war:93, int:60,  naval:'B', troop:'jinglan', skill:'弓神', dislike:[] },
-  weiyan:    { id:'weiyan',    name:'魏延',   ldr:82, war:92, int:69,  naval:'B', troop:'spear',   skill:'連戰', dislike:['zhuge'] },
-  jiangwei:  { id:'jiangwei',  name:'姜維',   ldr:90, war:89, int:90,  naval:'A', troop:'cavalry', skill:'反計', dislike:[] },
-  guanping:  { id:'guanping',  name:'關平',   ldr:82, war:84, int:74,  naval:'A', troop:'spear',   skill:'輔佐', dislike:[] },
+  zhuge:     { id:'zhuge',     name:'諸葛亮', ldr:92, war:38, int:100, naval:'A', troop:'bow',      skill:'神算', dislike:['weiyan'] },
+  zhaoyun:   { id:'zhaoyun',   name:'趙雲',   ldr:91, war:96, int:76,  naval:'A', troop:'cavalry',  skill:'洞察', dislike:[] },
+  guanyu:    { id:'guanyu',    name:'關羽',   ldr:95, war:97, int:75,  naval:'A', troop:'halberd',  skill:'神將', dislike:[] },
+  zhangfei:  { id:'zhangfei',  name:'張飛',   ldr:85, war:98, int:30,  naval:'B', troop:'spear',    skill:'鬥神', dislike:[] },
+  huang:     { id:'huang',     name:'黃忠',   ldr:86, war:93, int:60,  naval:'B', troop:'jinglan',  skill:'弓神', dislike:[] },
+  weiyan:    { id:'weiyan',    name:'魏延',   ldr:82, war:92, int:69,  naval:'B', troop:'spear',    skill:'連戰', dislike:['zhuge'] },
+  jiangwei:  { id:'jiangwei',  name:'姜維',   ldr:90, war:89, int:90,  naval:'A', troop:'cavalry',  skill:'反計', dislike:[] },
+  guanping:  { id:'guanping',  name:'關平',   ldr:82, war:84, int:74,  naval:'A', troop:'spear',    skill:'輔佐', dislike:[] },
 
-  luxun:     { id:'luxun',     name:'陸遜',   ldr:96, war:69, int:95,  naval:'S', troop:'bow',     skill:'鬼謀', dislike:[] },
-  ganning:   { id:'ganning',   name:'甘寧',   ldr:86, war:94, int:70,  naval:'S', troop:'cavalry', skill:'威風', dislike:[] },
-  caocao:    { id:'caocao',    name:'曹操',   ldr:96, war:72, int:91,  naval:'A', troop:'halberd', skill:'虛實', dislike:[] },
-  zhouyu:    { id:'zhouyu',    name:'周瑜',   ldr:97, war:71, int:96,  naval:'S', troop:'bow',     skill:'火神', dislike:[] },
-  lubu:      { id:'lubu',      name:'呂布',   ldr:87, war:100,int:26,  naval:'C', troop:'cavalry', skill:'飛將', dislike:[] },
-  yufan:     { id:'yufan',     name:'虞翻',   ldr:45, war:46, int:82,  naval:'B', troop:'spear',   skill:'虛實', dislike:[] },
-  xiahoudun: { id:'xiahoudun', name:'夏侯惇', ldr:88, war:90, int:58,  naval:'B', troop:'halberd', skill:'剛將', dislike:[] }
+  // 官渡之戰名將與新星
+  ouyang:    { id:'ouyang',    name:'歐陽莫雨',ldr:88, war:95, int:68,  naval:'B', troop:'spear',    skill:'猛者', dislike:[] },
+  pangde:    { id:'pangde',    name:'龐德',   ldr:86, war:94, int:72,  naval:'B', troop:'cavalry',  skill:'捕縛', dislike:[] },
+  shenpei:   { id:'shenpei',   name:'審配',   ldr:84, war:58, int:86,  naval:'B', troop:'catapult', skill:'築城', dislike:[] },
+  sunce:     { id:'sunce',     name:'孫策',   ldr:92, war:95, int:70,  naval:'A', troop:'cavalry',  skill:'勇將', dislike:[] },
+  yanliang:  { id:'yanliang',  name:'顏良',   ldr:83, war:94, int:42,  naval:'B', troop:'halberd',  skill:'威風', dislike:[] },
+
+  luxun:     { id:'luxun',     name:'陸遜',   ldr:96, war:69, int:95,  naval:'S', troop:'bow',      skill:'鬼謀', dislike:[] },
+  ganning:   { id:'ganning',   name:'甘寧',   ldr:86, war:94, int:70,  naval:'S', troop:'cavalry',  skill:'威風', dislike:[] },
+  caocao:    { id:'caocao',    name:'曹操',   ldr:96, war:72, int:91,  naval:'A', troop:'halberd',  skill:'虛實', dislike:[] },
+  zhouyu:    { id:'zhouyu',    name:'周瑜',   ldr:97, war:71, int:96,  naval:'S', troop:'bow',      skill:'火神', dislike:[] },
+  lubu:      { id:'lubu',      name:'呂布',   ldr:87, war:100,int:26,  naval:'C', troop:'cavalry',  skill:'飛將', dislike:[] },
+  yufan:     { id:'yufan',     name:'虞翻',   ldr:45, war:46, int:82,  naval:'B', troop:'spear',    skill:'虛實', dislike:[] },
+  xiahoudun: { id:'xiahoudun', name:'夏侯惇', ldr:88, war:90, int:58,  naval:'B', troop:'halberd',  skill:'剛將', dislike:[] }
 };
 
 const NAVAL_MULT = { S: 1.25, A: 1.05, B: 0.9, C: 0.7 };
 
 const TROOP_TYPES = {
-  spear:   { name:'槍兵', move:4, range:1, atkMod:1.0, defMod:1.1,  tacticName:'突出',     tacticDesc:'擊退敵軍1格！若撞入火球／火船直接引爆，撞牆造成額外碰撞傷害。' },
-  halberd: { name:'戟兵', move:4, range:2, atkMod:0.95,defMod:1.25, tacticName:'熊手',     tacticDesc:'將1~2格內敵軍拉扯向我方陣前／陷阱格（誘敵入陷阱）並造成傷害。' },
-  bow:     { name:'弩兵', move:3, range:2, atkMod:1.05,defMod:0.85, tacticName:'亂射',     tacticDesc:'對目標及周圍1格共7格範圍齊射，可引爆範圍內火球與火船。' },
-  cavalry: { name:'騎兵', move:5, range:1, atkMod:1.2, defMod:0.9,  tacticName:'突破',     tacticDesc:'高爆發衝鋒並衝破敵方所在方格，穿刺移動至敵軍身後空位！' },
-  jinglan: { name:'井闌', move:3, range:2, atkMod:0.85,defMod:0.95, tacticName:'火矢齊射', tacticDesc:'高台遠程攻城兵器（射程2），重創城池建築並點燃目標格火海。' },
-  siege:   { name:'衝車', move:3, range:1, atkMod:0.6, defMod:1.15, tacticName:'衝撞破城', tacticDesc:'近戰重裝攻城兵器，對城池與軍事建築造成3倍毀滅性破壞。' }
+  spear:    { name:'槍兵', move:4, range:1, atkMod:1.0, defMod:1.1,  tacticName:'突出',     tacticDesc:'擊退敵軍1格！若撞入火球／火船直接引爆，撞牆造成額外碰撞傷害。' },
+  halberd:  { name:'戟兵', move:4, range:2, atkMod:0.95,defMod:1.25, tacticName:'熊手',     tacticDesc:'將1~2格內敵軍拉扯向我方陣前／陷阱格（誘敵入陷阱）並造成傷害。' },
+  bow:      { name:'弩兵', move:3, range:2, atkMod:1.05,defMod:0.85, tacticName:'亂射',     tacticDesc:'對目標及周圍1格共7格範圍齊射，可引爆範圍內火球與火船。' },
+  cavalry:  { name:'騎兵', move:5, range:1, atkMod:1.2, defMod:0.9,  tacticName:'突破',     tacticDesc:'高爆發衝鋒並衝破敵方所在方格，穿刺移動至敵軍身後空位！' },
+  catapult: { name:'投石', move:3, range:3, atkMod:1.1, defMod:0.75, tacticName:'投石轟擊', tacticDesc:'遠程重型投石車（射程3），對目標及周圍7格造成巨石濺射與破城重擊！' },
+  jinglan:  { name:'井闌', move:3, range:2, atkMod:0.85,defMod:0.95, tacticName:'火矢齊射', tacticDesc:'高台遠程攻城兵器（射程2），重創城池建築並點燃目標格火海。' },
+  siege:    { name:'衝車', move:3, range:1, atkMod:0.6, defMod:1.15, tacticName:'衝撞破城', tacticDesc:'近戰重裝攻城兵器，對城池與軍事建築造成3倍毀滅性破壞。' }
 };
 
 const BUILDINGS_INFO = {
-  tower:    { type:'tower',    name:'箭樓',   icon:'🏹', maxHp:1500, range:2, desc:'回合結束時自動射擊周圍 2 格內敵軍，造成 500 點傷害。' },
-  camp:     { type:'camp',     name:'陣',     icon:'⛺', maxHp:2000, range:2, desc:'防禦工事：使周圍 2 格內所有友軍部隊受到的戰鬥傷害減免 25%。' },
-  drum:     { type:'drum',     name:'鼓樂台', icon:'🥁', maxHp:1200, range:2, desc:'士氣設施：每回合開始時為周圍 2 格內友軍額外恢復 +15 氣力。' },
-  wall:     { type:'wall',     name:'土壘',   icon:'🧱', maxHp:1800, range:0, desc:'阻絕工事：阻擋敵軍行進路線，並可作為槍兵【突出】撞擊與誘導敵軍踩踏火球的支點。' },
-  fireball: { type:'fireball', name:'火球',   icon:'💣', maxHp:300,  range:1, desc:'火攻陷阱：遭火計、攻擊、亂射或敵軍被推拉撞入時猛烈爆炸，對周圍 7 格造成 1,800 傷害並連環引爆！' }
+  catapult_tower: { type:'catapult_tower', name:'投石台', icon:'☄️', maxHp:1800, range:3, desc:'重門陣地核心：回合結束時自動轟炸周圍 3 格內敵軍或城池，造成 650 範圍濺射傷害！' },
+  tower:          { type:'tower',          name:'箭樓',   icon:'🏹', maxHp:1500, range:2, desc:'防禦哨塔：回合結束時自動射擊周圍 2 格內敵軍，造成 500 點傷害。' },
+  camp:           { type:'camp',           name:'陣',     icon:'⛺', maxHp:2000, range:2, desc:'前線兵站：周圍 2 格內友軍減傷 25%，且視為「糧道補給點」維持遠征部隊補給！' },
+  drum:           { type:'drum',           name:'鼓樂台', icon:'🥁', maxHp:1200, range:2, desc:'士氣設施：每回合開始時為周圍 2 格內友軍額外恢復 +15 氣力。' },
+  wall:           { type:'wall',           name:'土壘',   icon:'🧱', maxHp:1800, range:0, desc:'阻絕工事：阻擋敵軍行進路線，並可作為槍兵【突出】撞擊與保護後方投石台的掩體。' },
+  fireball:       { type:'fireball',       name:'火球',   icon:'💣', maxHp:300,  range:1, desc:'火攻陷阱：遭火計、攻擊、亂射或敵軍被推拉撞入時猛烈爆炸，對周圍 7 格造成 1,800 傷害！' }
 };
 
 // ==================== 2. 13x10 多名城大戰略六角格地圖與狀態 ====================
@@ -598,7 +621,6 @@ const MAP_LAYOUT = [
   [0,0,0,3,3,0,0,0,3,3,0,0,0]
 ];
 
-// 10 座戰略名城（含漢中、長安、洛陽、陳留、宛城、新野、襄陽、江陵、壽春、廬江）
 const STRATEGIC_CITIES_TEMPLATE = [
   { id:'hanzhong', name:'漢中', col:1,  row:2, waterProof:false, links:['changan'],            desc:'西北門戶，進可攻關中、退可守蜀地。' },
   { id:'changan',  name:'長安', col:3,  row:1, waterProof:false, links:['hanzhong','luoyang'], desc:'關中重鎮，與漢中、洛陽串連可構築西北梁柱防線。' },
@@ -612,17 +634,16 @@ const STRATEGIC_CITIES_TEMPLATE = [
   { id:'lujiang',  name:'廬江', col:10, row:7, waterProof:true,  links:['shouchun','jiangling'],desc:'【長江東南角位】進可水戰、退可陸守，免疫水上破城！' }
 ];
 
-// 2 座戰略港口（漢津港、白馬港）
 const STRATEGIC_PORTS_TEMPLATE = [
-  { id:'port_hanjin', name:'漢津港', col:5, row:6, owner:'neutral', desc:'漢水與長江交匯要津，占領後每回合 +15 TP 與 +10 氣力。' },
-  { id:'port_baima',  name:'白馬港', col:7, row:2, owner:'neutral', desc:'黃河／中原水陸轉運樞紐，【強行】搶占可逆轉中原戰局！' }
+  { id:'port_hanjin', name:'漢津港', col:5, row:6, owner:'neutral', desc:'漢水與長江交匯要津，占領後每回合 +15 TP 與 +10 氣力，並提供周邊糧道補給。' },
+  { id:'port_baima',  name:'白馬港', col:7, row:2, owner:'neutral', desc:'黃河／中原水陸轉運樞紐，【強行】搶占可建立前進糧道並逆轉中原戰局！' }
 ];
 
 let state = {
   turn: 1,
-  phase: 'player', // 'player' | 'enemy' | 'gameover'
-  pvpMode: false,  // false: 1P vs AI, true: 1P 藍軍 vs 2P 紅軍
-  truceTurns: 0,   // 開局停戰剩餘回合數
+  phase: 'player',
+  pvpMode: false,
+  truceTurns: 0,
   banAuxMajesty: true,
   tpPlayer: 0,
   tpEnemy: 0,
@@ -676,19 +697,19 @@ function initDefaultBattlefield() {
   state.ports = STRATEGIC_PORTS_TEMPLATE.map(p => ({ ...p, owner: 'neutral' }));
 
   units = [
-    // 藍軍（蜀吳聯軍／玩家）
-    { id:'u1', faction:'player', main:'zhaoyun',  deputy:null,       troop:'cavalry', hp:8000, maxHp:8000, will:100, col:2, row:2, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'u2', faction:'player', main:'zhangfei', deputy:null,       troop:'spear',   hp:8500, maxHp:8500, will:100, col:5, row:5, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'u3', faction:'player', main:'guanyu',   deputy:'guanping', troop:'halberd', hp:8500, maxHp:8500, will:100, col:4, row:7, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'u4', faction:'player', main:'zhuge',    deputy:null,       troop:'bow',     hp:7500, maxHp:7500, will:100, col:3, row:5, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'u5', faction:'player', main:'huang',    deputy:null,       troop:'jinglan', hp:7000, maxHp:7000, will:100, col:2, row:3, moved:false, acted:false, stun:0, forcedMarched:false },
+    // 藍軍
+    { id:'u1', faction:'player', main:'zhaoyun',  deputy:null,       troop:'cavalry',  hp:8000, maxHp:8000, will:100, col:2, row:2, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'u2', faction:'player', main:'zhangfei', deputy:null,       troop:'spear',    hp:8500, maxHp:8500, will:100, col:5, row:5, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'u3', faction:'player', main:'guanyu',   deputy:'guanping', troop:'halberd',  hp:8500, maxHp:8500, will:100, col:4, row:7, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'u4', faction:'player', main:'zhuge',    deputy:null,       troop:'bow',      hp:7500, maxHp:7500, will:100, col:3, row:5, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'u5', faction:'player', main:'huang',    deputy:null,       troop:'jinglan',  hp:7000, maxHp:7000, will:100, col:2, row:3, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
 
-    // 紅軍（魏吳豪傑／AI 或 2P）
-    { id:'e1', faction:'enemy',  main:'lubu',     deputy:null,       troop:'cavalry', hp:8500, maxHp:8500, will:100, col:6, row:1, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'e2', faction:'enemy',  main:'caocao',   deputy:'xiahoudun',troop:'halberd', hp:8500, maxHp:8500, will:100, col:4, row:1, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'e3', faction:'enemy',  main:'luxun',    deputy:null,       troop:'bow',     hp:8000, maxHp:8000, will:100, col:9, row:4, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'e4', faction:'enemy',  main:'ganning',  deputy:null,       troop:'cavalry', hp:8000, maxHp:8000, will:100, col:9, row:5, moved:false, acted:false, stun:0, forcedMarched:false },
-    { id:'e5', faction:'enemy',  main:'zhouyu',   deputy:'yufan',    troop:'bow',     hp:8000, maxHp:8000, will:100, col:8, row:2, moved:false, acted:false, stun:0, forcedMarched:false }
+    // 紅軍
+    { id:'e1', faction:'enemy',  main:'lubu',     deputy:null,       troop:'cavalry',  hp:8500, maxHp:8500, will:100, col:6, row:1, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'e2', faction:'enemy',  main:'caocao',   deputy:'xiahoudun',troop:'halberd',  hp:8500, maxHp:8500, will:100, col:4, row:1, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'e3', faction:'enemy',  main:'luxun',    deputy:null,       troop:'bow',      hp:8000, maxHp:8000, will:100, col:9, row:4, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'e4', faction:'enemy',  main:'ganning',  deputy:null,       troop:'cavalry',  hp:8000, maxHp:8000, will:100, col:9, row:5, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'e5', faction:'enemy',  main:'zhouyu',   deputy:'yufan',    troop:'bow',      hp:8000, maxHp:8000, will:100, col:8, row:2, moved:false, acted:false, stun:0, injured:0, forcedMarched:false }
   ];
 
   state.fireShips = [
@@ -700,13 +721,84 @@ function initDefaultBattlefield() {
     { id:'b_tw1', type:'tower',    faction:'enemy',  col:7, row:1, hp:1500, maxHp:1500 }
   ];
 
-  availableDeputies = ['weiyan', 'jiangwei', 'guanping', 'yufan', 'xiahoudun'];
+  availableDeputies = ['weiyan', 'jiangwei', 'guanping', 'yufan', 'xiahoudun', 'ouyang', 'pangde', 'shenpei', 'sunce', 'yanliang'];
   getSavedCustomGenerals().forEach(g => {
     GENERALS[g.id] = { ...g };
     if (!availableDeputies.includes(g.id)) availableDeputies.push(g.id);
   });
 
   updateTurnBanner();
+}
+
+// ==================== 2.5 【巔峰官渡之戰】劇本一鍵開局 ====================
+function loadGuanduScenario() {
+  state.turn = 1;
+  state.phase = 'player';
+  state.truceTurns = 0;
+  state.tpPlayer = 20;
+  state.tpEnemy = 30;
+  state.techLvPlayer = 1;
+  state.techLvEnemy = 1;
+  state.customGenCount = 0;
+  state.selectedUnit = null;
+  state.selectedBuilding = null;
+  state.selectedCityOrPort = null;
+  state.mode = null;
+  state.reachableHexes = [];
+  state.targetHexes = [];
+  state.fireHexes = {};
+  state.floatingTexts = [];
+
+  // 官渡之戰勢力分布：紅軍（袁紹河北大軍團）占據北方與中原重鎮；藍軍（曹孫馬聯軍）分進合擊！
+  cities = STRATEGIC_CITIES_TEMPLATE.map(c => {
+    let faction = 'neutral';
+    if (['luoyang','chenliu','wancheng','shouchun'].includes(c.id)) faction = 'enemy';
+    if (['hanzhong','changan','xiangyang','jiangling','lujiang'].includes(c.id)) faction = 'player';
+    return { ...c, faction, hp: 4800, maxHp: 4800, pillarBonus: false };
+  });
+  recalculatePillarBonuses(false);
+
+  state.ports = STRATEGIC_PORTS_TEMPLATE.map(p => ({ ...p, owner: p.id === 'port_baima' ? 'enemy' : 'player' }));
+
+  units = [
+    // 藍軍：曹孫馬聯軍（兵力約 7,500~8,200，精銳名將多路夾擊）
+    { id:'gd_p1', faction:'player', main:'pangde',   deputy:null,      troop:'cavalry', hp:8000, maxHp:8000, will:100, col:3, row:2, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_p2', faction:'player', main:'caocao',   deputy:'xiahoudun',troop:'halberd',hp:8200, maxHp:8200, will:100, col:5, row:4, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_p3', faction:'player', main:'guanyu',   deputy:'zhangfei',troop:'halberd', hp:8200, maxHp:8200, will:100, col:6, row:4, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_p4', faction:'player', main:'sunce',    deputy:'zhouyu',  troop:'cavalry', hp:8000, maxHp:8000, will:100, col:9, row:6, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_p5', faction:'player', main:'zhuge',    deputy:null,      troop:'bow',     hp:7500, maxHp:7500, will:100, col:4, row:6, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+
+    // 紅軍：袁紹大軍團（兵力高達 10,500，前排歐陽莫雨槍陣＋後方審配投石陣型！）
+    { id:'gd_e1', faction:'enemy',  main:'ouyang',   deputy:null,      troop:'spear',   hp:10500,maxHp:10500,will:100, col:6, row:2, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_e2', faction:'enemy',  main:'yanliang', deputy:null,      troop:'halberd', hp:10500,maxHp:10500,will:100, col:8, row:3, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_e3', faction:'enemy',  main:'shenpei',  deputy:null,      troop:'catapult',hp:10000,maxHp:10000,will:100, col:7, row:1, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_e4', faction:'enemy',  main:'luxun',    deputy:null,      troop:'catapult',hp:10000,maxHp:10000,will:100, col:9, row:3, moved:false, acted:false, stun:0, injured:0, forcedMarched:false },
+    { id:'gd_e5', faction:'enemy',  main:'ganning',  deputy:null,      troop:'cavalry', hp:10200,maxHp:10200,will:100, col:10,row:5, moved:false, acted:false, stun:0, injured:0, forcedMarched:false }
+  ];
+
+  // 袁紹軍前線「重門戰術＋投石台陣列」
+  state.buildings = [
+    { id:'gd_b1', type:'catapult_tower', faction:'enemy', col:6, row:1, hp:1800, maxHp:1800 },
+    { id:'gd_b2', type:'catapult_tower', faction:'enemy', col:9, row:2, hp:1800, maxHp:1800 },
+    { id:'gd_b3', type:'tower',          faction:'enemy', col:5, row:2, hp:1500, maxHp:1500 },
+    { id:'gd_b4', type:'camp',           faction:'enemy', col:7, row:3, hp:2000, maxHp:2000 }
+  ];
+  state.fireShips = [
+    { id:'gd_fs1', faction:'player', col:8, row:6, hp:500 }
+  ];
+
+  availableDeputies = ['zhaoyun', 'huang', 'weiyan', 'jiangwei', 'guanping', 'yufan', 'lubu'];
+  getSavedCustomGenerals().forEach(g => {
+    GENERALS[g.id] = { ...g };
+    if (!availableDeputies.includes(g.id)) availableDeputies.push(g.id);
+  });
+
+  document.getElementById('log-box').innerHTML = '';
+  addLog(`<span class="c-gold">⚔️【巔峰官渡之戰劇本載入】紅軍（袁紹大軍團）擺出「投石台陣型＋重門防線」，迎戰藍軍（曹孫馬三路精銳聯軍）！</span>`);
+  addLog(`<span class="c-purple">💡 提示：袁紹軍擁有【歐陽莫雨(猛者)】與【審配(築城＋投石)】；聯軍擁有【龐德(捕縛)】與【孫策(勇將)】！</span>`);
+  updateTurnBanner();
+  updateTopBar();
+  updateSidebar();
 }
 
 function recalculatePillarBonuses(applyHpBoost = false) {
@@ -734,7 +826,7 @@ function openGoDraftModal() {
     return { ...base, owner: null, generalId: null };
   });
 
-  const genPool = ['zhuge','zhaoyun','guanyu','zhangfei','huang','luxun','ganning','caocao','zhouyu','lubu','jiangwei','weiyan'];
+  const genPool = ['zhuge','zhaoyun','guanyu','zhangfei','ouyang','pangde','shenpei','sunce','luxun','ganning','caocao','zhouyu','lubu','jiangwei'];
   getSavedCustomGenerals().forEach(cg => {
     GENERALS[cg.id] = { ...cg };
     if (!genPool.includes(cg.id)) genPool.unshift(cg.id);
@@ -743,7 +835,7 @@ function openGoDraftModal() {
   draftState = {
     nodes: boardNodes,
     availableGens: [...genPool],
-    turn: 'player', // 'player' (藍軍) | 'enemy' (紅軍)
+    turn: 'player',
     picksPlayer: 0,
     picksEnemy: 0,
     maxPicksEach: 4
@@ -847,7 +939,6 @@ function handleGoDraftPick(cityId) {
   ds.turn = ds.turn === 'player' ? 'enemy' : 'player';
   renderGoDraftUI();
 
-  // 若為單人對戰 AI，且輪到紅軍落子，自動執行AI圍棋大局觀選城
   if (!state.pvpMode && ds.turn === 'enemy' && ds.picksEnemy < ds.maxPicksEach) {
     setTimeout(performAiGoDraftPick, 350);
   }
@@ -861,7 +952,6 @@ function performAiGoDraftPick() {
   const unpicked = ds.nodes.filter(n => !n.owner);
   if (unpicked.length === 0) return;
 
-  // 優先串連自己已選城池的梁柱，否則按大局觀權重選城
   unpicked.sort((a, b) => {
     const linkA = a.links.some(lid => ds.nodes.find(n => n.id === lid)?.owner === 'enemy') ? -3 : 0;
     const linkB = b.links.some(lid => ds.nodes.find(n => n.id === lid)?.owner === 'enemy') ? -3 : 0;
@@ -936,7 +1026,6 @@ function finishGoDraftAndStart() {
   ds.nodes.forEach((node, idx) => {
     if (node.owner && node.generalId) {
       const g = GENERALS[node.generalId];
-      // 找城池旁最近空地部署主將部隊
       const spawnCandidates = [{ col: node.col, row: node.row }, ...getNeighbors(node.col, node.row)];
       const spot = spawnCandidates.find(h => isValidHex(h.col, h.row) && MAP_LAYOUT[h.row][h.col] !== 2 && !getUnitAt(h.col, h.row)) || { col: node.col, row: node.row };
       units.push({
@@ -953,13 +1042,13 @@ function finishGoDraftAndStart() {
         moved: false,
         acted: false,
         stun: 0,
+        injured: 0,
         forcedMarched: false
       });
       if (node.owner === 'player' && g.id.startsWith('custom_')) state.customGenCount++;
     }
   });
 
-  // 首手占領江陵者獲得 +20 TP 戰略先手獎勵
   const jiangling = cities.find(c => c.id === 'jiangling');
   if (jiangling && jiangling.faction === 'player') state.tpPlayer += 20;
   if (jiangling && jiangling.faction === 'enemy') state.tpEnemy += 20;
@@ -978,7 +1067,7 @@ function finishGoDraftAndStart() {
 }
 
 // ==================== 4. localStorage 戰場存檔／讀檔與永久新武將名冊 ====================
-const STORAGE_SAVES_KEY = 'sanguo11_battle_saves_v2';
+const STORAGE_SAVES_KEY = 'sanguo11_battle_saves_v3';
 const STORAGE_ROSTER_KEY = 'sanguo11_custom_generals_v1';
 let memoryFallbackSaves = [null, null, null];
 let memoryFallbackRoster = [];
@@ -1290,6 +1379,7 @@ function deploySavedGeneralAsMain(genId) {
     moved: false,
     acted: false,
     stun: 0,
+    injured: 0,
     forcedMarched: false
   };
   units.push(newUnit);
@@ -1408,7 +1498,7 @@ function getNeighbors(col, row) {
   return res;
 }
 
-// ==================== 7. 部隊、城港、建築與地形查詢 ====================
+// ==================== 7. 部隊、城港、建築、糧道補給與地形查詢 ====================
 function isOnWater(u) { return MAP_LAYOUT[u.row][u.col] === 3; }
 function getUnitAt(col, row) { return units.find(u => u.hp > 0 && u.col === col && u.row === row); }
 function getCityAt(col, row) { return cities.find(c => c.hp > 0 && c.col === col && c.row === row); }
@@ -1441,6 +1531,19 @@ function hasPillarCityProtection(unit) {
   return cities.some(c => c.hp > 0 && c.faction === unit.faction && c.pillarBonus && hexDistance(unit, c) <= 2);
 }
 
+// 糧道補給線狀態判定：'supplied' (3格內有己方城港或2格內有陣) | 'normal' | 'strained' (超過4格無補給)
+function getUnitSupplyStatus(unit) {
+  const nearCity = cities.some(c => c.hp > 0 && c.faction === unit.faction && hexDistance(unit, c) <= 3);
+  const nearPort = state.ports.some(p => p.owner === unit.faction && hexDistance(unit, p) <= 3);
+  const nearCamp = hasCampProtection(unit);
+  if (nearCity || nearPort || nearCamp) return 'supplied';
+
+  let minDist = 99;
+  cities.filter(c => c.hp > 0 && c.faction === unit.faction).forEach(c => minDist = Math.min(minDist, hexDistance(unit, c)));
+  state.ports.filter(p => p.owner === unit.faction).forEach(p => minDist = Math.min(minDist, hexDistance(unit, p)));
+  return minDist > 4 ? 'strained' : 'normal';
+}
+
 function getUnitStats(u) {
   const m = GENERALS[u.main];
   const d = u.deputy ? GENERALS[u.deputy] : null;
@@ -1463,6 +1566,12 @@ function getUnitStats(u) {
     }
   }
 
+  // 主將負傷懲罰（遭【猛者】撞擊或單挑敗北）
+  if (u.injured > 0) {
+    ldr = Math.max(10, ldr - 12);
+    war = Math.max(10, war - 12);
+  }
+
   const techLv = u.faction === 'player' ? state.techLvPlayer : state.techLvEnemy;
   const techBonus = 1 + (techLv - 1) * 0.1;
   const onWater = isOnWater(u);
@@ -1481,7 +1590,7 @@ function getUnitStats(u) {
 
 function hasSkill(u, skillName) { return getUnitStats(u).skills.includes(skillName); }
 
-// ==================== 8. 戰法強制位移（突出擊退／熊手拉扯／突破穿刺） ====================
+// ==================== 8. 戰法強制位移（突出擊退／熊手拉扯／突破穿刺／猛者傷將） ====================
 function applyForcedDisplacement(attacker, target, modeType) {
   if (!target || target.hp <= 0) return;
   const tStats = getUnitStats(target);
@@ -1506,6 +1615,13 @@ function applyForcedDisplacement(attacker, target, modeType) {
       const dx = tc.x - ac.x, dy = tc.y - ac.y, dz = tc.z - ac.z;
       destHex = cubeToOffset(ac.x - dx, ac.y - dy, ac.z - dz);
     }
+  }
+
+  // 特技【猛者】：戰法位移或撞擊使敵方主將負傷
+  if (hasSkill(attacker, '猛者') && target.hp > 0) {
+    target.injured = 3;
+    spawnFloatText(target.col, target.row, '🩺猛者傷將(-12武統)!', '#ff85a2');
+    addLog(`<span class="c-gold">💥【猛者傷將】${getUnitStats(attacker).name}槍戟重創敵將，${tStats.name}陷入【負傷】狀態（武統-12）！</span>`);
   }
 
   if (!destHex) return;
@@ -1620,7 +1736,7 @@ function activateForcedMarch() {
   u.will -= 15;
   u.forcedMarched = true;
   spawnFloatText(u.col, u.row, '🐎強行急行軍 +3格!', '#cfa8ff');
-  addLog(`<span class="c-purple">🐎【強行】${getUnitStats(u).name}隊發動急行軍（移動力 +3 格、無視森林減速），準備搶占要衝港口！</span>`);
+  addLog(`<span class="c-purple">🐎【強行】${getUnitStats(u).name}隊發動急行軍（移動力 +3 格、無視森林減速），準備搶占要衝！</span>`);
   setMode('move');
 }
 
@@ -1630,12 +1746,48 @@ function checkPortCapture(u) {
     port.owner = u.faction;
     const fLabel = u.faction === 'player' ? '🔵藍軍' : '🔴紅軍';
     spawnFloatText(port.col, port.row, `⚓占領${port.name}!`, '#4deeea');
-    addLog(`<span class="c-water">⚓【搶港成功】${fLabel} ${getUnitStats(u).name}隊搶先登陸占領【${port.name}】！每回合將獲得額外 TP 與氣力補給！</span>`);
+    addLog(`<span class="c-water">⚓【搶港成功】${fLabel} ${getUnitStats(u).name}隊搶先登陸占領【${port.name}】！獲得前進糧道補給與 TP 收益！</span>`);
     gainTPForFaction(u.faction, 15, `搶占${port.name}`);
   }
 }
 
-// ==================== 10. 軍事建築自動效果與火球／火船連環爆炸 ====================
+// ==================== 10. 軍事建築自動效果（投石台、箭樓、鼓樂台）與連環爆炸 ====================
+function triggerCatapultTowersForFaction(faction) {
+  const catTowers = state.buildings.filter(b => b.hp > 0 && b.type === 'catapult_tower' && b.faction === faction);
+  for (const ct of catTowers) {
+    const enemyUnits = units.filter(u => u.hp > 0 && u.faction !== faction && hexDistance(ct, u) <= 3);
+    const enemyCities = cities.filter(c => c.hp > 0 && c.faction !== faction && hexDistance(ct, c) <= 3);
+
+    if (enemyUnits.length > 0) {
+      enemyUnits.sort((a, b) => a.hp - b.hp);
+      const center = enemyUnits[0];
+      const blastZone = [{ col: center.col, row: center.row }, ...getNeighbors(center.col, center.row)];
+      addLog(`<span class="${faction==='player'?'c-green':'c-red'}">☄️【投石台齊射】(${ct.col},${ct.row}) 投石台向 (${center.col},${center.row}) 轟出巨石陣雨！</span>`);
+      for (const h of blastZone) {
+        const victim = getUnitAt(h.col, h.row);
+        if (victim && victim.faction !== faction) {
+          let dmg = (h.col === center.col && h.row === center.row) ? 650 : 380;
+          if (hasCampProtection(victim)) dmg = Math.floor(dmg * 0.75);
+          victim.hp = Math.max(0, victim.hp - dmg);
+          spawnFloatText(h.col, h.row, `☄️投石 -${dmg}`, '#ff9c6e');
+          if (victim.hp <= 0) {
+            addLog(`<span class="c-gold">★ ${getUnitStats(victim).name}隊 遭投石台轟炸潰散！</span>`);
+            gainTPForFaction(faction, 25, `投石台擊破${getUnitStats(victim).name}隊`);
+          }
+        }
+      }
+      checkVictory();
+    } else if (enemyCities.length > 0) {
+      const targetCity = enemyCities[0];
+      const dmg = 600;
+      targetCity.hp = Math.max(0, targetCity.hp - dmg);
+      spawnFloatText(targetCity.col, targetCity.row, `☄️投石破城 -${dmg}`, '#ff9c6e');
+      addLog(`<span class="c-gold">☄️【投石台攻城】(${ct.col},${ct.row}) 投石台持續轟擊【${targetCity.name}】，耐久度 -${dmg}！</span>`);
+      checkCityConquered(targetCity, faction);
+    }
+  }
+}
+
 function triggerArrowTowersForFaction(faction) {
   const towers = state.buildings.filter(b => b.hp > 0 && b.type === 'tower' && b.faction === faction);
   for (const t of towers) {
@@ -1794,13 +1946,16 @@ function finishDuelMiniGame() {
   if (d.pHp >= d.eHp) {
     d.defender.hp = Math.max(0, d.defender.hp - 3200);
     d.defender.will = Math.max(0, d.defender.will - 30);
-    spawnFloatText(d.defender.col, d.defender.row, `單挑大勝 -3200!`, '#ffd56b');
-    addLog(`<span class="c-gold">⚔️【單挑勝利】${d.pName}擊敗${d.eName}，敵軍折損 3,200 兵力！</span>`);
+    d.defender.injured = 3;
+    spawnFloatText(d.defender.col, d.defender.row, `單挑大勝 -3200・負傷!`, '#ffd56b');
+    addLog(`<span class="c-gold">⚔️【單挑勝利】${d.pName}擊敗${d.eName}，敵軍折損 3,200 兵力且主將負傷！</span>`);
     gainTPForFaction(d.attacker.faction, 25, '單挑獲勝');
+    checkUnitDefeated(d.attacker, d.defender);
   } else {
     d.attacker.hp = Math.max(0, d.attacker.hp - 2400);
+    d.attacker.injured = 3;
     spawnFloatText(d.attacker.col, d.attacker.row, `單挑失利 -2400`, '#ff6b6b');
-    addLog(`<span class="c-red">⚔️【單挑敗北】${d.pName}不敵${d.eName}，損失 2,400 兵力！</span>`);
+    addLog(`<span class="c-red">⚔️【單挑敗北】${d.pName}不敵${d.eName}，損失 2,400 兵力並負傷！</span>`);
   }
   finishUnitAction(d.attacker); checkVictory();
 }
@@ -1867,7 +2022,7 @@ function finishDebateMiniGame() {
   finishUnitAction(db.attacker);
 }
 
-// ==================== 12. 戰場行動與指令執行 ====================
+// ==================== 12. 戰場行動與指令執行（含修繕工事與投石轟擊） ====================
 function executeActionOnTarget(col, row) {
   const u = state.selectedUnit;
   if (!u) return;
@@ -1886,12 +2041,44 @@ function executeActionOnTarget(col, row) {
     return;
   }
 
+  // 【🔨 修繕工事】為相鄰友方建築（投石台／箭樓／陣／土壘）或城池恢復耐久
+  if (state.mode === 'repair') {
+    if (!state.targetHexes.some(h => h.col === col && h.row === row) || u.will < 10) return;
+    const isArchitect = hasSkill(u, '築城');
+    const healAmt = isArchitect ? 1800 : 900;
+    const bld = getBuildingAt(col, row);
+    const city = getCityAt(col, row);
+
+    if (bld && bld.faction === u.faction && bld.type !== 'fireball' && bld.hp < bld.maxHp) {
+      u.will -= 10;
+      const actualHeal = Math.min(bld.maxHp, bld.hp + healAmt) - bld.hp;
+      bld.hp += actualHeal;
+      spawnFloatText(col, row, `🔨修繕 +${actualHeal}`, '#8ce973');
+      addLog(`<span class="c-green">🔨【工兵修繕】${getUnitStats(u).name}隊修補【${BUILDINGS_INFO[bld.type].name}】，耐久恢復 +${actualHeal}${isArchitect?' [築城加倍]':''}！</span>`);
+      gainTPForFaction(u.faction, 10, '修繕防禦工事');
+      finishUnitAction(u);
+      return;
+    }
+    if (city && city.faction === u.faction && city.hp < city.maxHp) {
+      u.will -= 10;
+      const actualHeal = Math.min(city.maxHp, city.hp + healAmt) - city.hp;
+      city.hp += actualHeal;
+      spawnFloatText(col, row, `🏯修城 +${actualHeal}`, '#8ce973');
+      addLog(`<span class="c-green">🔨【修築城防】${getUnitStats(u).name}隊搶修【${city.name}】城牆，耐久恢復 +${actualHeal}${isArchitect?' [築城加倍]':''}！</span>`);
+      gainTPForFaction(u.faction, 10, '修築城防');
+      finishUnitAction(u);
+      return;
+    }
+    return;
+  }
+
   // 修築軍事建築／埋設火球（停戰期亦可建造卡位）
   if (state.mode && state.mode.startsWith('build_')) {
     const bType = state.mode.replace('build_', '');
     const bInfo = BUILDINGS_INFO[bType];
-    if (state.targetHexes.some(h => h.col === col && h.row === row) && isHexEmptyForBuild(col, row) && u.will >= 15) {
-      u.will -= 15;
+    const reqWill = bType === 'catapult_tower' ? 20 : 15;
+    if (state.targetHexes.some(h => h.col === col && h.row === row) && isHexEmptyForBuild(col, row) && u.will >= reqWill) {
+      u.will -= reqWill;
       state.buildings.push({ id: 'bld_' + Date.now(), type: bType, faction: u.faction, col, row, hp: bInfo.maxHp, maxHp: bInfo.maxHp });
       spawnFloatText(col, row, `${bInfo.icon}${bInfo.name}完成!`, bType === 'fireball' ? '#ff944d' : '#8ce973');
       addLog(`<span class="c-green">${bInfo.icon}【軍事建設】${getUnitStats(u).name}隊在 (${col},${row}) 建造了【${bInfo.name}】！</span>`);
@@ -1901,7 +2088,6 @@ function executeActionOnTarget(col, row) {
     return;
   }
 
-  // 停戰期間禁止對敵軍發動攻擊與計略
   if (state.truceTurns > 0) {
     alert(`⏳ 目前尚在停戰協定期間（剩餘 ${state.truceTurns} 回合），雙方僅能行軍卡位、搶占港口與建造工事！`);
     return;
@@ -1958,13 +2144,38 @@ function executeActionOnTarget(col, row) {
     if (u.will < 15) return;
     u.will -= 15;
     const tName = uStats.troopInfo.tacticName;
+    const isYongJiang = hasSkill(u, '勇將') && targetUnit && uStats.war > getUnitStats(targetUnit).war;
 
-    if (u.troop === 'siege' && targetCity && targetCity.faction !== u.faction) {
-      dealCityDamage(u, targetCity, 3.0, `戰法【${tName}】`, false);
+    if (u.troop === 'catapult') {
+      // 【🪨 投石】對目標及周圍1格共7格發動巨石範圍轟擊
+      const area = [{ col, row }, ...getNeighbors(col, row)];
+      addLog(`<span class="c-gold">🪨【投石轟擊】${uStats.name}隊操縱投石車向 (${col},${row}) 拋射巨石群！</span>`);
+      for (const ah of area) {
+        const isCenter = (ah.col === col && ah.row === row);
+        const mult = isCenter ? 1.35 : 0.85;
+        const fs = getFireShipAt(ah.col, ah.row);
+        if (fs && fs.hp > 0) triggerFireShipExplosion(fs, u.faction);
+        const eb = getBuildingAt(ah.col, ah.row);
+        if (eb && eb.hp > 0) {
+          if (eb.type === 'fireball') triggerFireballExplosion(eb, u.faction);
+          else if (eb.faction !== u.faction) dealBuildingDamage(u, eb, mult * 1.4, `戰法【${tName}】`);
+        }
+        const ec = getCityAt(ah.col, ah.row);
+        if (ec && ec.hp > 0 && ec.faction !== u.faction) {
+          dealCityDamage(u, ec, mult * 1.6, `戰法【${tName}】`);
+        }
+        const eu = getUnitAt(ah.col, ah.row);
+        if (eu && eu.hp > 0 && eu.faction !== u.faction) {
+          dealCombatDamage(u, eu, mult, `戰法【${tName}】`, isYongJiang);
+        }
+      }
+      gainTPForFaction(u.faction, 15, '施放投石範圍轟擊');
+    } else if (u.troop === 'siege' && targetCity && targetCity.faction !== u.faction) {
+      dealCityDamage(u, targetCity, 3.0, `戰法【${tName}】`);
       gainTPForFaction(u.faction, 15, '施放衝車攻城戰法');
     } else if (u.troop === 'jinglan') {
       if (targetCity && targetCity.faction !== u.faction) {
-        dealCityDamage(u, targetCity, 2.4, `戰法【${tName}】`, false);
+        dealCityDamage(u, targetCity, 2.4, `戰法【${tName}】`);
         state.fireHexes[`${col},${row}`] = 2;
         gainTPForFaction(u.faction, 15, '井闌火矢攻城');
       } else if (targetUnit && targetUnit.faction !== u.faction) {
@@ -1987,7 +2198,7 @@ function executeActionOnTarget(col, row) {
         const eu = getUnitAt(ah.col, ah.row);
         if (eu && eu.hp > 0) {
           if (eu.faction === u.faction && isBowGod) continue;
-          dealCombatDamage(u, eu, 1.15, `戰法【${tName}】`);
+          dealCombatDamage(u, eu, 1.15, `戰法【${tName}】`, isYongJiang);
           if (eu.faction !== u.faction) hitCount++;
         }
       }
@@ -1997,18 +2208,18 @@ function executeActionOnTarget(col, row) {
       else if (targetBuilding.faction !== u.faction) dealBuildingDamage(u, targetBuilding, 1.3, `戰法【${tName}】`);
       gainTPForFaction(u.faction, 15, `施放戰法【${tName}】`);
     } else if (uStats.onWater && targetUnit && targetUnit.faction !== u.faction) {
-      dealCombatDamage(u, targetUnit, 1.35, `水戰【${tName}】`);
+      dealCombatDamage(u, targetUnit, 1.35, `水戰【${tName}】`, isYongJiang);
       if (targetUnit.hp > 0 && !hasSkill(targetUnit, '洞察') && Math.random() < 0.6) {
         targetUnit.stun = 1;
         spawnFloatText(targetUnit.col, targetUnit.row, '水戰衝撞混亂!', '#4deeea');
       }
       gainTPForFaction(u.faction, 15, '施放水軍戰法');
     } else if (u.troop === 'halberd' && targetUnit && targetUnit.faction !== u.faction) {
-      dealCombatDamage(u, targetUnit, 1.2, `戰法【${tName}】`, hasSkill(u, '鬥神'));
+      dealCombatDamage(u, targetUnit, 1.2, `戰法【${tName}】`, hasSkill(u, '鬥神') || isYongJiang);
       if (targetUnit.hp > 0) applyForcedDisplacement(u, targetUnit, 'pull');
       gainTPForFaction(u.faction, 15, '施放戟兵【熊手】拉扯');
     } else if (u.troop === 'spear' && targetUnit && targetUnit.faction !== u.faction) {
-      dealCombatDamage(u, targetUnit, 1.25, `戰法【${tName}】`, hasSkill(u, '鬥神'));
+      dealCombatDamage(u, targetUnit, 1.25, `戰法【${tName}】`, hasSkill(u, '鬥神') || isYongJiang);
       if (targetUnit.hp > 0) applyForcedDisplacement(u, targetUnit, 'push');
       gainTPForFaction(u.faction, 15, '施放槍兵【突出】擊退');
     } else if (u.troop === 'cavalry' && targetUnit && targetUnit.faction !== u.faction) {
@@ -2016,14 +2227,14 @@ function executeActionOnTarget(col, row) {
       applyCavalryBreakthrough(u, targetUnit);
       gainTPForFaction(u.faction, 15, '施放騎兵【突破】穿刺');
     } else if (targetUnit && targetUnit.faction !== u.faction) {
-      dealCombatDamage(u, targetUnit, 1.3, `戰法【${tName}】`);
+      dealCombatDamage(u, targetUnit, 1.3, `戰法【${tName}】`, isYongJiang);
       gainTPForFaction(u.faction, 15, `施放戰法【${tName}】`);
     }
     finishUnitAction(u);
     return;
   }
 
-  // 火計（支援【鬼謀】3格遠距火燒城池）
+  // 火計
   if (state.mode === 'fire') {
     if (u.will < 15) return;
     u.will -= 15;
@@ -2079,7 +2290,7 @@ function executeActionOnTarget(col, row) {
   }
 }
 
-// ==================== 13. 傷害計算、鬼謀焚城、威風減氣與輔佐連攜 ====================
+// ==================== 13. 傷害計算、鬼謀焚城、威風減氣、輔佐連攜與近戰俘虜 ====================
 function checkStratagemSuccess(caster, target) {
   const cStats = getUnitStats(caster);
   if (!target) return true;
@@ -2150,7 +2361,6 @@ function dealCombatDamage(attacker, defender, mult, label, forceCrit = false, is
   const dmg = Math.floor(raw * (0.92 + Math.random() * 0.16));
   defender.hp = Math.max(0, defender.hp - dmg);
 
-  // 特技【威風】：攻擊或戰法命中額外削減敵軍 20 氣力
   let majestyTag = '';
   if (aStats.skills.includes('威風') && defender.hp > 0) {
     defender.will = Math.max(0, defender.will - 20);
@@ -2161,7 +2371,6 @@ function dealCombatDamage(attacker, defender, mult, label, forceCrit = false, is
   addLog(`<span class="${attacker.faction==='player'?'c-blue':'c-red'}">${aStats.name}隊</span> 以${label}攻擊 <span class="${defender.faction==='player'?'c-blue':'c-red'}">${dStats.name}隊</span>，造成 <b>${dmg}</b> 傷害${campTag}${majestyTag}`);
   checkUnitDefeated(attacker, defender);
 
-  // 特技【輔佐】：非連攜攻擊時，檢查鄰接友軍是否有【輔佐】發動支援追擊
   if (!isAssist && defender.hp > 0) {
     const assistAllies = units.filter(au => au.hp > 0 && au.id !== attacker.id && au.faction === attacker.faction && hasSkill(au, '輔佐') && hexDistance(au, defender) <= getUnitStats(au).troopInfo.range);
     for (const helper of assistAllies) {
@@ -2218,6 +2427,17 @@ function checkUnitDefeated(attacker, defender) {
     const dName = getUnitStats(defender).name;
     addLog(`<span class="c-gold">★ ${dName}隊 兵力耗盡，全軍潰散！</span>`);
     gainTPForFaction(attacker.faction, 25, `擊破${dName}隊`);
+
+    // 近戰（距離1格）俘虜判定（特技【捕縛】100% 俘虜，一般近戰 40% 機率）
+    const isMelee = hexDistance(attacker, defender) === 1;
+    const captureChance = hasSkill(attacker, '捕縛') ? 1.0 : (isMelee ? 0.40 : 0);
+    if (captureChance > 0 && Math.random() < captureChance) {
+      const capGenId = defender.main;
+      if (!availableDeputies.includes(capGenId)) availableDeputies.push(capGenId);
+      spawnFloatText(defender.col, defender.row, `⛓️俘虜${dName}!`, '#cfa8ff');
+      addLog(`<span class="c-purple">⛓️【戰場捕縛】${getUnitStats(attacker).name}在混戰中活捉【${dName}】，已納入副將名冊並繳獲 +35 TP！</span>`);
+      gainTPForFaction(attacker.faction, 35, `俘虜${dName}`);
+    }
     checkVictory();
   }
 }
@@ -2256,7 +2476,7 @@ function researchTech() {
   updateTopBar(); updateSidebar();
 }
 
-// ==================== 14. 回合推進、雙人模式切換與 AI ====================
+// ==================== 14. 回合推進、雙人模式切換、糧道補給與 AI ====================
 function toggleGameMode() {
   state.pvpMode = !state.pvpMode;
   addLog(`<span class="c-purple">🔄 已切換為【${state.pvpMode ? '👥 雙人同機對戰（1P藍軍 vs 2P紅軍）' : '🤖 單人對戰 AI'}】模式！</span>`);
@@ -2268,6 +2488,7 @@ async function endActiveFactionTurn() {
   state.selectedUnit = null; state.selectedBuilding = null; state.selectedCityOrPort = null; setMode(null);
 
   if (state.phase === 'player') {
+    triggerCatapultTowersForFaction('player');
     triggerArrowTowersForFaction('player');
     if (state.phase === 'gameover') return;
     state.phase = 'enemy';
@@ -2281,6 +2502,7 @@ async function endActiveFactionTurn() {
       runEnemyAI();
     }
   } else if (state.phase === 'enemy' && state.pvpMode) {
+    triggerCatapultTowersForFaction('enemy');
     triggerArrowTowersForFaction('enemy');
     if (state.phase === 'gameover') return;
     startNewTurn();
@@ -2295,12 +2517,25 @@ async function runEnemyAI() {
       addLog(`<span class="c-red">${getUnitStats(eu).name}隊</span> 混亂中無法行動！`);
       eu.stun--; continue;
     }
-    await sleep(320);
+    await sleep(300);
     const eStats = getUnitStats(eu);
+
+    // 若持有【築城】且相鄰投石台／箭樓受損，AI 優先執行工兵修繕！
+    if (hasSkill(eu, '築城') && eu.will >= 10) {
+      const damagedBld = state.buildings.find(b => b.hp > 0 && b.faction === 'enemy' && b.type !== 'fireball' && b.hp < b.maxHp - 500 && hexDistance(eu, b) === 1);
+      if (damagedBld) {
+        eu.will -= 10;
+        const heal = Math.min(damagedBld.maxHp, damagedBld.hp + 1800) - damagedBld.hp;
+        damagedBld.hp += heal;
+        spawnFloatText(damagedBld.col, damagedBld.row, `🔨築城修繕 +${heal}`, '#8ce973');
+        addLog(`<span class="c-red">🔨【AI工兵修繕】${eStats.name}搶修【${BUILDINGS_INFO[damagedBld.type].name}】，耐久 +${heal}！</span>`);
+        continue;
+      }
+    }
+
     const players = units.filter(u => u.hp > 0 && u.faction === 'player');
     const unownedPorts = state.ports.filter(p => p.owner !== 'enemy');
 
-    // 停戰期或遠距離時，AI 懂得發動【強行】搶占港口或戰略要衝
     if (eu.will >= 25 && unownedPorts.length > 0 && state.truceTurns > 0) {
       eu.will -= 15; eu.forcedMarched = true;
       addLog(`<span class="c-purple">🐎【AI強行】${eStats.name}隊發動急行軍搶占港口！</span>`);
@@ -2324,7 +2559,7 @@ async function runEnemyAI() {
 
     if (state.truceTurns > 0) continue;
 
-    await sleep(250);
+    await sleep(230);
     const stratRange = eStats.skills.includes('鬼謀') ? 3 : 2;
     const inRangePlayers = players.filter(pu => hexDistance(eu, pu) <= stratRange);
     const lowIntTarget = inRangePlayers.find(pu => pu.stun === 0 && !hasSkill(pu, '洞察') && getUnitStats(pu).int < eStats.int);
@@ -2341,7 +2576,15 @@ async function runEnemyAI() {
     if (atkTargets.length > 0) {
       atkTargets.sort((a, b) => a.hp - b.hp);
       const t = atkTargets[0];
-      if (eu.will >= 15) {
+      if (eu.will >= 15 && eu.troop === 'catapult') {
+        eu.will -= 15;
+        const area = [{ col: t.col, row: t.row }, ...getNeighbors(t.col, t.row)];
+        addLog(`<span class="c-red">🪨【AI投石轟擊】${eStats.name}隊向 (${t.col},${t.row}) 拋射巨石群！</span>`);
+        for (const ah of area) {
+          const victim = getUnitAt(ah.col, ah.row);
+          if (victim && victim.faction === 'player') dealCombatDamage(eu, victim, ah.col === t.col && ah.row === t.row ? 1.35 : 0.85, '戰法【投石轟擊】');
+        }
+      } else if (eu.will >= 15) {
         eu.will -= 15;
         dealCombatDamage(eu, t, 1.25, `戰法【${eStats.troopInfo.tacticName}】`);
         if (t.hp > 0 && eu.troop === 'spear' && hexDistance(eu, t) === 1) applyForcedDisplacement(eu, t, 'push');
@@ -2354,6 +2597,7 @@ async function runEnemyAI() {
   }
   if (state.phase === 'gameover') return;
 
+  triggerCatapultTowersForFaction('enemy');
   triggerArrowTowersForFaction('enemy');
   if (state.phase === 'gameover') return;
 
@@ -2380,7 +2624,6 @@ function startNewTurn() {
     if (state.fireHexes[key] <= 0) delete state.fireHexes[key];
   }
 
-  // 港口每回合收益（+15 TP、占領者周邊或全軍補給 +10 氣力）
   for (const port of state.ports) {
     if (port.owner === 'player') {
       state.tpPlayer += 15;
@@ -2393,16 +2636,29 @@ function startNewTurn() {
     }
   }
 
+  // 每回合部隊重置與「兵馬未動，糧草先行」後勤補給線結算
   for (const u of units) {
     if (u.hp <= 0) continue;
     u.moved = false; u.acted = false; u.forcedMarched = false;
-    u.will = Math.min(100, u.will + 5);
+    if (u.injured > 0) u.injured--;
+
+    const supply = getUnitSupplyStatus(u);
+    if (supply === 'supplied') {
+      u.hp = Math.min(u.maxHp, u.hp + 450);
+      u.will = Math.min(100, u.will + 8);
+    } else if (supply === 'strained') {
+      u.will = Math.max(0, u.will - 8);
+      spawnFloatText(u.col, u.row, '⚠️糧道吃緊 -8氣', '#ff9e9e');
+    } else {
+      u.will = Math.min(100, u.will + 5);
+    }
+
     if (u.faction === 'player' && u.stun > 0) { u.acted = true; u.moved = true; u.stun--; }
   }
 
   triggerDrumPlatforms();
   updateTurnBanner();
-  addLog(`<span class="c-gold">=== 進入第 ${state.turn} 回合 ===</span>`);
+  addLog(`<span class="c-gold">=== 進入第 ${state.turn} 回合（已完成全軍糧道補給結算）===</span>`);
   updateTopBar(); updateSidebar(); checkVictory();
 }
 
@@ -2452,13 +2708,20 @@ function setMode(newMode) {
     if (['fire', 'stun', 'debate', 'detonate'].includes(newMode)) {
       range = uStats.skills.includes('鬼謀') ? 3 : 2;
     }
-    if (['fireship', 'duel'].includes(newMode) || newMode.startsWith('build_')) range = 1;
+    if (['fireship', 'duel', 'repair'].includes(newMode) || newMode.startsWith('build_')) range = 1;
 
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (hexDistance(u, { col: c, row: r }) <= range && !(c === u.col && r === u.row)) {
           if (newMode === 'fireship' && MAP_LAYOUT[r][c] !== 3) continue;
           if (newMode.startsWith('build_') && !isHexEmptyForBuild(c, r)) continue;
+          if (newMode === 'repair') {
+            const bld = getBuildingAt(c, r);
+            const city = getCityAt(c, r);
+            const validBld = bld && bld.faction === u.faction && bld.type !== 'fireball' && bld.hp < bld.maxHp;
+            const validCity = city && city.faction === u.faction && city.hp < city.maxHp;
+            if (!validBld && !validCity) continue;
+          }
           state.targetHexes.push({ col: c, row: r });
         }
       }
@@ -2473,7 +2736,7 @@ function updateTopBar() {
   const activeFaction = (state.pvpMode && state.phase === 'enemy') ? 'enemy' : 'player';
   const activeTp = activeFaction === 'player' ? state.tpPlayer : state.tpEnemy;
 
-  document.getElementById('btn-mode-toggle').textContent = state.pvpMode ? '👥 雙人同機對戰' : '🤖 對戰AI';
+  document.getElementById('btn-mode-toggle').textContent = state.pvpMode ? '👥 雙人同機' : '🤖 對戰AI';
   document.getElementById('btn-tech').disabled = (activeTp < 50 || state.phase === 'gameover');
   document.getElementById('btn-endturn').disabled = (state.phase === 'gameover' || (!state.pvpMode && state.phase === 'enemy'));
   document.getElementById('btn-deputy').disabled = (state.phase === 'gameover' || (!state.pvpMode && state.phase === 'enemy'));
@@ -2497,17 +2760,24 @@ function updateSidebar() {
     const s = getUnitStats(u);
     const inCamp = hasCampProtection(u);
     const inPillar = hasPillarCityProtection(u);
+    const supply = getUnitSupplyStatus(u);
+    const supplyBadge = supply === 'supplied'
+      ? '<span style="color:#8ce973; font-size:11px;">📦糧道暢通(+450兵/+8氣)</span>'
+      : (supply === 'strained' ? '<span style="color:#ff8585; font-size:11px;">⚠️糧道吃緊(-8氣/旬)</span>' : '<span style="color:#aaa; font-size:11px;">📦補給一般</span>');
+
     fLabel.textContent = u.faction === 'player' ? '🔵 藍軍' : '🔴 紅軍';
     fLabel.style.color = u.faction === 'player' ? '#6ec6ff' : '#ff7b7b';
     details.innerHTML = `
       <div style="font-size:14px; font-weight:bold; color:#fff; margin-bottom:3px;">
         ${s.name}隊 <span style="font-size:11.5px; color:${s.onWater?'#4deeea':'#f3d28b'};">[${s.troopInfo.name}]</span>
-        ${u.forcedMarched ? '<span style="color:#cfa8ff; font-size:11px;">🐎強行中</span>' : ''}
+        ${u.forcedMarched ? '<span style="color:#cfa8ff; font-size:11px;">🐎強行</span>' : ''}
         ${u.stun > 0 ? '<span style="color:#ff66ff;">【混亂】</span>' : ''}
+        ${u.injured > 0 ? `<span style="color:#ff85a2;">【負傷${u.injured}旬】</span>` : ''}
         ${inCamp ? '<span style="color:#8ce973; font-size:11px;">⛺陣</span>' : ''}
-        ${inPillar ? '<span style="color:#ffd56b; font-size:11px;">🏯梁柱庇護</span>' : ''}
+        ${inPillar ? '<span style="color:#ffd56b; font-size:11px;">🏯梁柱</span>' : ''}
       </div>
-      <div style="font-size:11.5px; margin-bottom:4px;">副將：<b>${s.deputyName}</b> ｜ 兵力：<b>${u.hp}/${u.maxHp}</b> ｜ 氣力：<b>${u.will}/100</b></div>
+      <div style="font-size:11.5px; margin-bottom:3px;">副將：<b>${s.deputyName}</b> ｜ 兵力：<b>${u.hp}/${u.maxHp}</b> ｜ 氣力：<b>${u.will}/100</b></div>
+      <div style="margin-bottom:4px;">${supplyBadge}</div>
       <div class="stat-grid">
         <div class="stat-item">統率 <span class="stat-val">${s.ldr}</span></div>
         <div class="stat-item">武力 <span class="stat-val">${s.war}</span></div>
@@ -2551,7 +2821,7 @@ function updateSidebar() {
     `;
   } else {
     fLabel.textContent = '未選擇';
-    details.innerHTML = '點擊部隊、名城或港口查看情報。利用<b>【🐎強行】</b>搶占漢津港與白馬港，或點擊<b>「♟️圍棋選城開局」</b>體驗二分天下輪流落子！';
+    details.innerHTML = '點擊部隊、城港或投石台查看情報。試試點擊頂部<b>「⚔️官渡劇本」</b>體驗袁紹「投石陣型＋工兵修繕」對決曹孫馬三路聯軍！';
   }
 
   const canControlUnit = u && !u.acted && (
@@ -2565,6 +2835,12 @@ function updateSidebar() {
   const hasAdjEnemy = u && units.some(eu => eu.hp > 0 && eu.faction !== u.faction && hexDistance(u, eu) === 1);
   const hasNearEnemy = u && units.some(eu => eu.hp > 0 && eu.faction !== u.faction && hexDistance(u, eu) <= stratRange);
   const canBuildNearby = u && getNeighbors(u.col, u.row).some(n => isHexEmptyForBuild(n.col, n.row));
+  const canRepairNearby = u && getNeighbors(u.col, u.row).some(n => {
+    const bld = getBuildingAt(n.col, n.row);
+    const city = getCityAt(n.col, n.row);
+    return (bld && bld.faction === u.faction && bld.type !== 'fireball' && bld.hp < bld.maxHp) ||
+           (city && city.faction === u.faction && city.hp < city.maxHp);
+  });
   const noTruce = state.truceTurns === 0;
 
   document.getElementById('cmd-move').disabled = !(canControlUnit && !u.moved);
@@ -2579,6 +2855,8 @@ function updateSidebar() {
   document.getElementById('cmd-detonate').disabled = !(canControlUnit && noTruce && hasFireShipInRange);
   document.getElementById('cmd-duel').disabled = !(canControlUnit && noTruce && u.will >= 15 && hasAdjEnemy);
   document.getElementById('cmd-debate').disabled = !(canControlUnit && noTruce && u.will >= 15 && hasNearEnemy);
+  document.getElementById('cmd-repair').disabled = !(canControlUnit && u.will >= 10 && canRepairNearby);
+  document.getElementById('cmd-build_catapult_tower').disabled = !(canControlUnit && u.will >= 20 && canBuildNearby);
   document.getElementById('cmd-build_tower').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
   document.getElementById('cmd-build_camp').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
   document.getElementById('cmd-build_drum').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
@@ -2586,7 +2864,7 @@ function updateSidebar() {
   document.getElementById('cmd-build_fireball').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
   document.getElementById('cmd-wait').disabled = !canControlUnit;
 
-  ['move','attack','tactic','fire','stun','ambush','fireship','detonate','duel','debate','build_tower','build_camp','build_drum','build_wall','build_fireball'].forEach(m => {
+  ['move','attack','tactic','fire','stun','ambush','fireship','detonate','duel','debate','repair','build_catapult_tower','build_tower','build_camp','build_drum','build_wall','build_fireball'].forEach(m => {
     document.getElementById(`cmd-${m}`).classList.toggle('active', state.mode === m);
   });
 }
@@ -2732,7 +3010,7 @@ function render() {
       let fill = '#394736', stroke = '#576354';
       if (t === 1) fill = '#243b24';
       if (t === 2) fill = '#4a4640';
-      if (t === 3) { fill = '#1a4966'; stroke = '#2c6e91'; }
+      if (t === 3) fill = '#1a4966'; stroke = '#2c6e91';
 
       drawHex(x, y, HEX_R - 1, fill, stroke, 1);
       ctx.textAlign = 'center';
@@ -2744,8 +3022,8 @@ function render() {
         drawHex(x, y, HEX_R - 2, 'rgba(80, 210, 120, 0.35)', '#6bff95', 2);
       }
       if (state.targetHexes.some(h => h.col === c && h.row === r)) {
-        const isBuild = state.mode && state.mode.startsWith('build_');
-        drawHex(x, y, HEX_R - 2, isBuild ? 'rgba(130, 235, 110, 0.35)' : 'rgba(255, 130, 60, 0.35)', isBuild ? '#8ce973' : '#ff9e42', 2);
+        const isBuildOrRepair = state.mode && (state.mode.startsWith('build_') || state.mode === 'repair');
+        drawHex(x, y, HEX_R - 2, isBuildOrRepair ? 'rgba(130, 235, 110, 0.35)' : 'rgba(255, 130, 60, 0.35)', isBuildOrRepair ? '#8ce973' : '#ff9e42', 2);
       }
       if (state.fireHexes[`${c},${r}`]) {
         drawHex(x, y, HEX_R - 3, 'rgba(255, 90, 20, 0.45)', '#ff6a00', 2);
@@ -2757,7 +3035,7 @@ function render() {
     }
   }
 
-  // 2. 戰略港口繪製（漢津港／白馬港）
+  // 2. 戰略港口繪製
   for (const port of state.ports) {
     const { x, y } = hexToPixel(port.col, port.row);
     const pFill = port.owner === 'player' ? '#174d7a' : (port.owner === 'enemy' ? '#7a1728' : '#2a3d4d');
@@ -2779,7 +3057,7 @@ function render() {
     ctx.fillText(`${city.hp}`, x, y + 12);
   }
 
-  // 4. 軍事建築繪製
+  // 4. 軍事建築繪製（投石台、箭樓、陣、鼓樂台、土壘、火球）
   for (const b of state.buildings) {
     if (b.hp <= 0) continue;
     const { x, y } = hexToPixel(b.col, b.row);
@@ -2793,9 +3071,9 @@ function render() {
       ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bInfo.icon, x, y - 2);
       ctx.fillStyle = '#ffd56b'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(bInfo.name, x, y + 10);
     } else {
-      drawHex(x, y, HEX_R - 6, isBlue ? '#234a3c' : '#522525', isBlue ? '#8ce973' : '#ff8c8c', 2);
+      drawHex(x, y, HEX_R - 6, isBlue ? '#234a3c' : '#522525', b.type === 'catapult_tower' ? '#ff9c6e' : (isBlue ? '#8ce973' : '#ff8c8c'), 2);
       ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bInfo.icon, x, y - 2);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 10.5px sans-serif'; ctx.fillText(bInfo.name, x, y + 11);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(bInfo.name, x, y + 11);
     }
   }
 
@@ -2824,7 +3102,7 @@ function render() {
     ctx.strokeStyle = isSelected ? '#ffe875' : (s.onWater ? '#4deeea' : '#e8dcc5');
     ctx.stroke();
 
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = s.name.length >= 4 ? 'bold 10.5px sans-serif' : 'bold 12px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.name, x, y - 4);
     ctx.font = '9.5px sans-serif'; ctx.fillStyle = s.onWater ? '#7ef9f5' : '#ffe5a3';
     ctx.fillText(s.onWater ? `⛵戰船(${s.naval})` : s.troopInfo.name, x, y + 8);
@@ -2837,6 +3115,9 @@ function render() {
     if (u.stun > 0) {
       ctx.fillStyle = '#ff66ff'; ctx.font = 'bold 11.5px sans-serif';
       ctx.fillText('💫混亂', x, y - 25);
+    } else if (u.injured > 0) {
+      ctx.fillStyle = '#ff85a2'; ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('🩺負傷', x, y - 25);
     }
   }
 
@@ -2855,8 +3136,8 @@ function render() {
 
 // 初始化戰場
 initDefaultBattlefield();
-addLog(`<span class="c-gold">歡迎來到《三國志11 威力加強版戰棋 v5.0》！</span>`);
-addLog(`<span class="c-purple">♟️【大局觀玩法】點擊上方「圍棋選城開局」可進行二分天下輪流落子選城；戰場上善用【🐎強行】搶占漢津港與白馬港！</span>`);
+addLog(`<span class="c-gold">歡迎來到《三國志11 威力加強版戰棋 v6.0》！</span>`);
+addLog(`<span class="c-purple">⚔️【官渡劇本／圍棋選城】點擊頂部「⚔️官渡劇本」可體驗投石陣型對決聯軍，或點擊「♟️圍棋選城」輪流落子佈局！</span>`);
 updateTopBar();
 updateSidebar();
 render();
