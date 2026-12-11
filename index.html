@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<title>三國志11戰棋模擬器 v3.1（火球連環爆／軍事建築／水軍火船／單挑舌戰）</title>
+<title>三國志11戰棋模擬器 v3.2（新武將登錄／火球連環爆／軍事建築／水軍單挑）</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -16,20 +16,22 @@
     height: 52px; background: linear-gradient(90deg, #1f2429, #2c241d, #1f2429);
     border-bottom: 2px solid #8c6d3f;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 18px; font-size: 14.5px;
+    padding: 0 16px; font-size: 14px;
   }
-  .top-group { display: flex; align-items: center; gap: 12px; }
+  .top-group { display: flex; align-items: center; gap: 10px; }
   .badge {
     background: #2b3138; border: 1px solid #8c6d3f;
-    padding: 4px 11px; border-radius: 4px; font-weight: bold; color: #f3d28b;
+    padding: 4px 10px; border-radius: 4px; font-weight: bold; color: #f3d28b;
   }
   .btn-top {
     background: #5c4322; color: #fff4d8; border: 1px solid #c99e57;
-    padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;
-    transition: 0.15s;
+    padding: 6px 11px; border-radius: 4px; cursor: pointer; font-weight: bold;
+    font-size: 13px; transition: 0.15s;
   }
   .btn-top:hover:not(:disabled) { background: #7d5b2e; }
   .btn-top:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-newgen { background: #265947; border-color: #6fd4ad; color: #e3fff4; }
+  .btn-newgen:hover:not(:disabled) { background: #32755d; }
   .btn-end { background: #7a2626; border-color: #d46a6a; }
   .btn-end:hover:not(:disabled) { background: #9e3131; }
 
@@ -105,9 +107,24 @@
     background: #20252b; border: 2px solid #c99e57; border-radius: 8px;
     width: 540px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
   }
-  select {
+  select, input[type="text"] {
     background: #16191c; color: #fff; border: 1px solid #8c6d3f;
-    padding: 4px 8px; border-radius: 4px;
+    padding: 5px 8px; border-radius: 4px; font-family: inherit;
+  }
+
+  /* 新武將登錄表單樣式 */
+  .ng-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #181c20; padding: 8px 12px; border-radius: 5px; margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .ng-slider-wrap { display: flex; align-items: center; gap: 10px; width: 65%; }
+  .ng-slider-wrap input[type="range"] { flex: 1; accent-color: #f3d28b; cursor: pointer; }
+  .ng-num { width: 34px; text-align: right; font-weight: bold; color: #67d4ff; }
+  .ng-skill-desc {
+    background: #14171a; border-left: 3px solid #f3d28b;
+    padding: 7px 10px; font-size: 12px; color: #d8d0c0; margin-bottom: 12px;
+    border-radius: 0 4px 4px 0;
   }
 
   /* 單挑與舌戰專屬樣式 */
@@ -145,6 +162,7 @@
     <span class="badge" id="tp-info">技巧值 (TP)：0 / 50 (科技 Lv.1)</span>
   </div>
   <div class="top-group">
+    <button class="btn-top btn-newgen" id="btn-newgen" onclick="openNewGenModal()">✨新武將登錄</button>
     <button class="btn-top" id="btn-deputy" onclick="openDeputyModal()">副將編隊</button>
     <button class="btn-top" id="btn-tech" onclick="researchTech()" disabled>技巧研發 (50 TP)</button>
     <button class="btn-top btn-end" id="btn-endturn" onclick="endPlayerTurn()">結束本旬</button>
@@ -168,7 +186,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-title"><span>部隊指令</span><span style="font-size:11px;color:#aaa;">火計/亂射可連爆火球</span></div>
+      <div class="panel-title"><span>部隊指令</span><span style="font-size:11px;color:#aaa;">支援自訂武將出陣</span></div>
       <div id="cmd-list">
         <button class="cmd-btn" id="cmd-move" onclick="setMode('move')" disabled>移動</button>
         <button class="cmd-btn" id="cmd-attack" onclick="setMode('attack')" disabled>普通攻擊</button>
@@ -191,6 +209,93 @@
     <div class="panel" style="flex:1; display:flex; flex-direction:column; min-height:115px;">
       <div class="panel-title"><span>戰場軍情戰報</span></div>
       <div id="log-box"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 0. 新武將登錄彈窗 -->
+<div class="modal-overlay" id="newgen-modal">
+  <div class="modal-box">
+    <div class="panel-title">
+      <span>✨ 新武將登錄（自訂武將出陣）</span>
+      <span id="ng-count-badge" style="font-size:12px; color:#8ce973;">已登錄：0 / 4</span>
+    </div>
+
+    <div class="ng-row">
+      <span>武將姓名（最多6字）</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="text" id="ng-name" maxlength="6" value="趙統" style="width:130px; font-weight:bold;">
+        <button class="btn-top" type="button" onclick="randomizeNewGen()" style="padding:4px 9px; font-size:12px;">🎲 隨機數值</button>
+      </div>
+    </div>
+
+    <div class="ng-row">
+      <span>統率（影響防禦與帶兵）</span>
+      <div class="ng-slider-wrap">
+        <input type="range" id="ng-ldr" min="1" max="100" value="86" oninput="syncNewGenUI()">
+        <span class="ng-num" id="ng-ldr-val">86</span>
+      </div>
+    </div>
+
+    <div class="ng-row">
+      <span>武力（影響攻擊、暴擊與單挑）</span>
+      <div class="ng-slider-wrap">
+        <input type="range" id="ng-war" min="1" max="100" value="88" oninput="syncNewGenUI()">
+        <span class="ng-num" id="ng-war-val">88</span>
+      </div>
+    </div>
+
+    <div class="ng-row">
+      <span>智力（影響計略、火計與舌戰）</span>
+      <div class="ng-slider-wrap">
+        <input type="range" id="ng-int" min="1" max="100" value="78" oninput="syncNewGenUI()">
+        <span class="ng-num" id="ng-int-val">78</span>
+      </div>
+    </div>
+
+    <div class="ng-row">
+      <span>初始兵種 ＆ 水軍適性</span>
+      <div style="display:flex; gap:8px;">
+        <select id="ng-troop">
+          <option value="cavalry">🐎 騎兵（高機動／突擊）</option>
+          <option value="spear">🔱 槍兵（平衡／螺旋突混亂）</option>
+          <option value="halberd">🪓 戟兵（高防／橫掃3格）</option>
+          <option value="bow">🏹 弩兵（遠程／亂射7格）</option>
+          <option value="siege">🚜 衝車（攻城毀滅打擊）</option>
+        </select>
+        <select id="ng-naval">
+          <option value="S">水軍 S</option>
+          <option value="A" selected>水軍 A</option>
+          <option value="B">水軍 B</option>
+          <option value="C">水軍 C</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ng-row" style="margin-bottom:6px;">
+      <span>專屬特技</span>
+      <select id="ng-skill" onchange="syncNewGenUI()" style="width:220px;">
+        <option value="神將">神將（武力高於敵方必暴擊）</option>
+        <option value="神算">神算（計略必中且不受低智計略）</option>
+        <option value="洞察">洞察（完全免疫敵方所有計略）</option>
+        <option value="火神">火神（火計加倍且免疫火焰傷害）</option>
+        <option value="飛將">飛將（無視ZOC卡位與森林懲罰）</option>
+        <option value="弓神">弓神（弩兵亂射不誤傷友軍）</option>
+        <option value="虛實">虛實（智力高於敵方計略必中）</option>
+        <option value="連戰">連戰（物理攻擊額外+25%傷害）</option>
+        <option value="反計">反計（計略成功率額外+20%）</option>
+        <option value="剛將">剛將（部隊防禦力額外+15%）</option>
+      </select>
+    </div>
+
+    <div class="ng-skill-desc" id="ng-skill-preview"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+      <button class="btn-top" style="background:#3a3f45; border-color:#777;" onclick="closeModal('newgen-modal')">取消</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-top" onclick="registerNewGeneral(false)">加入副將名冊</button>
+        <button class="btn-top btn-newgen" onclick="registerNewGeneral(true)">⚔️ 登錄並派為主將出陣</button>
+      </div>
     </div>
   </div>
 </div>
@@ -271,7 +376,20 @@
 </div>
 
 <script>
-// ==================== 1. 武將、兵種與軍事建築資料庫 ====================
+// ==================== 1. 武將、特技、兵種與軍事建築資料庫 ====================
+const SKILL_DESCRIPTIONS = {
+  '神將': '【神將】武力高於敵方時，普通攻擊與兵種戰法必定觸發暴擊（1.45倍傷害）。',
+  '神算': '【神算】計略（火計、混亂、伏兵）100% 必中，且免疫非神算敵軍的計略干擾。',
+  '洞察': '【洞察】看破一切計略，完全免疫敵方施放的混亂、火計與伏兵。',
+  '火神': '【火神】火計與火海傷害加倍，且自身部隊完全免疫火焰地形、火球與火船傷害。',
+  '飛將': '【飛將】無視敵軍 ZOC 鄰接卡位與森林移動懲罰，且武力高於敵方時物理傷害 +20%。',
+  '弓神': '【弓神】使用弩兵戰法「亂射」時範圍齊射不會誤傷友軍部隊。',
+  '虛實': '【虛實】自身部隊智力高於目標時，施放計略（混亂／火計）必定成功。',
+  '連戰': '【連戰】近戰與物理攻勢發動連續打擊，額外造成 25% 傷害。',
+  '反計': '【反計】智謀過人，所有計略基礎成功率額外提升 20%。',
+  '剛將': '【剛將】治軍嚴謹，部隊基礎防禦力額外提升 15%。'
+};
+
 const GENERALS = {
   zhuge:  { id:'zhuge',  name:'諸葛亮', ldr:92, war:38, int:100, naval:'A', skill:'神算', dislike:['weiyan'] },
   zhaoyun:{ id:'zhaoyun',name:'趙雲',   ldr:91, war:96, int:76,  naval:'A', skill:'洞察', dislike:[] },
@@ -329,6 +447,7 @@ let state = {
   phase: 'player',
   tp: 0,
   techLv: 1,
+  customGenCount: 0,
   selectedUnit: null,
   selectedBuilding: null,
   hoveredHex: null,
@@ -360,7 +479,7 @@ let units = [
   { id:'e4', faction:'enemy',  main:'yufan',   deputy:null,    troop:'spear',   hp:7000, maxHp:7000, will:100, col:8, row:5, moved:false, acted:false, stun:0 }
 ];
 
-// 預設火船、箭樓與可連環引爆的火球陣
+// 預設火船、箭樓與火球陣
 state.fireShips.push({ id:'fs1', faction:'player', col:4, row:2, hp:500 });
 state.fireShips.push({ id:'fs2', faction:'enemy',  col:6, row:6, hp:500 });
 state.buildings.push({ id:'b_init1', type:'tower',    faction:'enemy',  col:9, row:4, hp:1500, maxHp:1500 });
@@ -369,7 +488,123 @@ state.buildings.push({ id:'b_fb2',   type:'fireball', faction:'player', col:7, r
 
 const availableDeputies = ['weiyan', 'jiangwei', 'huang'];
 
-// ==================== 3. 六角格數學計算 ====================
+// ==================== 3. 新武將登錄系統邏輯 ====================
+const SAMPLE_NAMES = ['趙統', '關索', '馬雲騄', '張星彩', '諸葛瞻', '廖化', '王平', '陳到', '法正', '徐庶'];
+
+function openNewGenModal() {
+  document.getElementById('ng-count-badge').textContent = `已登錄：${state.customGenCount} / 4`;
+  syncNewGenUI();
+  document.getElementById('newgen-modal').style.display = 'flex';
+}
+
+function syncNewGenUI() {
+  document.getElementById('ng-ldr-val').textContent = document.getElementById('ng-ldr').value;
+  document.getElementById('ng-war-val').textContent = document.getElementById('ng-war').value;
+  document.getElementById('ng-int-val').textContent = document.getElementById('ng-int').value;
+  const skill = document.getElementById('ng-skill').value;
+  document.getElementById('ng-skill-preview').textContent = SKILL_DESCRIPTIONS[skill] || '';
+}
+
+function randomizeNewGen() {
+  const randomName = SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)];
+  document.getElementById('ng-name').value = randomName;
+  document.getElementById('ng-ldr').value = Math.floor(65 + Math.random() * 35);
+  document.getElementById('ng-war').value = Math.floor(55 + Math.random() * 45);
+  document.getElementById('ng-int').value = Math.floor(55 + Math.random() * 45);
+
+  const troops = ['cavalry', 'spear', 'halberd', 'bow', 'siege'];
+  document.getElementById('ng-troop').value = troops[Math.floor(Math.random() * troops.length)];
+
+  const navals = ['S', 'A', 'B'];
+  document.getElementById('ng-naval').value = navals[Math.floor(Math.random() * navals.length)];
+
+  const skills = Object.keys(SKILL_DESCRIPTIONS);
+  document.getElementById('ng-skill').value = skills[Math.floor(Math.random() * skills.length)];
+  syncNewGenUI();
+}
+
+function findSpawnHexNearHanzhong() {
+  const hanzhong = cities.find(c => c.id === 'hanzhong') || { col: 1, row: 4 };
+  const candidates = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (isHexEmptyForBuild(c, r)) {
+        candidates.push({ col: c, row: r, dist: hexDistance(hanzhong, { col: c, row: r }) });
+      }
+    }
+  }
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates.length > 0 ? candidates[0] : null;
+}
+
+function registerNewGeneral(deployAsMain) {
+  if (state.customGenCount >= 4) {
+    alert('本局最多可登錄 4 名新武將！');
+    return;
+  }
+  const rawName = document.getElementById('ng-name').value.trim();
+  if (!rawName) {
+    alert('請輸入新武將姓名！');
+    return;
+  }
+
+  const ldr = parseInt(document.getElementById('ng-ldr').value, 10);
+  const war = parseInt(document.getElementById('ng-war').value, 10);
+  const int = parseInt(document.getElementById('ng-int').value, 10);
+  const troop = document.getElementById('ng-troop').value;
+  const naval = document.getElementById('ng-naval').value;
+  const skill = document.getElementById('ng-skill').value;
+
+  const genId = 'custom_' + Date.now();
+  GENERALS[genId] = {
+    id: genId,
+    name: rawName,
+    ldr, war, int,
+    naval,
+    skill,
+    dislike: []
+  };
+
+  state.customGenCount++;
+  closeModal('newgen-modal');
+
+  if (deployAsMain) {
+    const spot = findSpawnHexNearHanzhong();
+    if (!spot) {
+      alert('漢中周邊已無空地可部署新部隊，已自動將該武將加入副將名冊！');
+      availableDeputies.push(genId);
+      return;
+    }
+    const newUnit = {
+      id: 'u_custom_' + Date.now(),
+      faction: 'player',
+      main: genId,
+      deputy: null,
+      troop,
+      hp: 7500,
+      maxHp: 7500,
+      will: 100,
+      col: spot.col,
+      row: spot.row,
+      moved: false,
+      acted: false,
+      stun: 0
+    };
+    units.push(newUnit);
+    spawnFloatText(spot.col, spot.row, `✨${rawName}出陣!`, '#8ce973');
+    addLog(`<span class="c-green">✨【新武將出陣】自訂武將「<b>${rawName}</b>」（統${ldr}/武${war}/智${int}｜特技：${skill}）率領【${TROOP_TYPES[troop].name}】於漢中前線 (${spot.col},${spot.row}) 登場！</span>`);
+
+    state.selectedUnit = newUnit;
+    state.selectedBuilding = null;
+    setMode('move');
+  } else {
+    availableDeputies.push(genId);
+    addLog(`<span class="c-green">✨【新武將登錄】「<b>${rawName}</b>」（統${ldr}/武${war}/智${int}｜特技：${skill}）已加入副將候補名冊，可於「副將編隊」中指派！</span>`);
+    openDeputyModal();
+  }
+}
+
+// ==================== 4. 六角格數學計算 ====================
 function hexToPixel(col, row) {
   const x = OFFSET_X + col * HEX_W + (row % 2 === 1 ? HEX_W / 2 : 0);
   const y = OFFSET_Y + row * (HEX_H * 0.75);
@@ -420,7 +655,7 @@ function getNeighbors(col, row) {
   return res;
 }
 
-// ==================== 4. 部隊、建築與地形查詢 ====================
+// ==================== 5. 部隊、建築與地形查詢 ====================
 function isOnWater(u) { return MAP_LAYOUT[u.row][u.col] === 3; }
 function getUnitAt(col, row) { return units.find(u => u.hp > 0 && u.col === col && u.row === row); }
 function getCityAt(col, row) { return cities.find(c => c.hp > 0 && c.col === col && c.row === row); }
@@ -479,7 +714,7 @@ function getUnitStats(u) {
 
 function hasSkill(u, skillName) { return getUnitStats(u).skills.includes(skillName); }
 
-// ==================== 5. 尋路與 ZOC 計算 ====================
+// ==================== 6. 尋路與 ZOC 計算 ====================
 function computeReachable(u) {
   const stats = getUnitStats(u);
   const maxMove = stats.troopInfo.move;
@@ -525,7 +760,7 @@ function computeReachable(u) {
   return result;
 }
 
-// ==================== 6. 軍事建築自動效果與火球／火船連環爆炸 ====================
+// ==================== 7. 軍事建築自動效果與火球／火船連環爆炸 ====================
 function triggerArrowTowersForFaction(faction) {
   const towers = state.buildings.filter(b => b.hp > 0 && b.type === 'tower' && b.faction === faction);
   for (const t of towers) {
@@ -666,7 +901,7 @@ function triggerFireShipExplosion(fireShip, casterFaction) {
   checkVictory();
 }
 
-// ==================== 7. 互動式「武將單挑」小遊戲 ====================
+// ==================== 8. 互動式「武將單挑」小遊戲 ====================
 let duelState = null;
 
 function startDuelMiniGame(attacker, defender) {
@@ -772,7 +1007,7 @@ function finishDuelMiniGame() {
   checkVictory();
 }
 
-// ==================== 8. 互動式「軍師舌戰」小遊戲 ====================
+// ==================== 9. 互動式「軍師舌戰」小遊戲 ====================
 let debateState = null;
 const DEBATE_CARDS = [
   { id:'logic',   name:'道理', desc:'剋[情義]' },
@@ -879,7 +1114,7 @@ function finishDebateMiniGame() {
   finishUnitAction(db.attacker);
 }
 
-// ==================== 9. 戰場行動與指令執行 ====================
+// ==================== 10. 戰場行動與指令執行 ====================
 function executeActionOnTarget(col, row) {
   const u = state.selectedUnit;
   if (!u) return;
@@ -897,7 +1132,7 @@ function executeActionOnTarget(col, row) {
     return;
   }
 
-  // 修築軍事建築／埋設火球（箭樓／陣／鼓樂台／火球）
+  // 修築軍事建築／埋設火球
   if (state.mode && state.mode.startsWith('build_')) {
     const bType = state.mode.replace('build_', '');
     const bInfo = BUILDINGS_INFO[bType];
@@ -926,7 +1161,7 @@ function executeActionOnTarget(col, row) {
   const targetBuilding = getBuildingAt(col, row);
   const uStats = getUnitStats(u);
 
-  // 普通攻擊（可攻擊敵軍、敵城、建築或直接引爆火球／火船）
+  // 普通攻擊
   if (state.mode === 'attack') {
     if (targetFireShip) {
       triggerFireShipExplosion(targetFireShip, u.faction);
@@ -990,7 +1225,7 @@ function executeActionOnTarget(col, row) {
     return;
   }
 
-  // 兵種戰法（弩兵亂射波及火球／火船會直接引爆！）
+  // 兵種戰法
   if (state.mode === 'tactic') {
     if (u.will < 15) return;
     u.will -= 15;
@@ -1062,7 +1297,7 @@ function executeActionOnTarget(col, row) {
     return;
   }
 
-  // 火計（對火球或火船施放必定 100% 立即引爆！）
+  // 火計
   if (state.mode === 'fire') {
     if (u.will < 15) return;
     u.will -= 15;
@@ -1115,7 +1350,7 @@ function executeActionOnTarget(col, row) {
   }
 }
 
-// ==================== 10. 傷害計算與 AI 邏輯 ====================
+// ==================== 11. 傷害計算與 AI 邏輯 ====================
 function checkStratagemSuccess(caster, target) {
   const cStats = getUnitStats(caster);
   if (!target) return true;
@@ -1241,7 +1476,7 @@ function researchTech() {
   updateTopBar(); updateSidebar();
 }
 
-// ==================== 11. 回合推進與敵軍 AI ====================
+// ==================== 12. 回合推進與敵軍 AI ====================
 async function endPlayerTurn() {
   if (state.phase !== 'player') return;
   state.selectedUnit = null; state.selectedBuilding = null; setMode(null);
@@ -1269,7 +1504,6 @@ async function runEnemyAI() {
     const players = units.filter(u => u.hp > 0 && u.faction === 'player');
     const playerCity = cities.find(c => c.faction === 'player');
 
-    // AI 優先檢查能否引爆玩家旁邊的火船或火球（且不炸到自己）
     const nearbyFireShip = state.fireShips.find(fs => hexDistance(eu, fs) <= 2 && hexDistance(eu, fs) >= 2 &&
       players.some(pu => hexDistance(fs, pu) <= 1 && !hasSkill(pu, '火神')));
     if (nearbyFireShip) {
@@ -1383,7 +1617,7 @@ function spawnFloatText(col, row, text, color = '#ffd56b') {
   state.floatingTexts.push({ x, y: y - 15, text, color, alpha: 1.0, vy: -0.7 });
 }
 
-// ==================== 12. UI 更新與彈窗控制 ====================
+// ==================== 13. UI 更新與彈窗控制 ====================
 function setMode(newMode) {
   state.mode = newMode;
   state.reachableHexes = [];
@@ -1415,6 +1649,7 @@ function updateTopBar() {
   document.getElementById('btn-tech').disabled = (state.tp < 50 || state.phase !== 'player');
   document.getElementById('btn-endturn').disabled = (state.phase !== 'player');
   document.getElementById('btn-deputy').disabled = (state.phase !== 'player');
+  document.getElementById('btn-newgen').disabled = (state.phase !== 'player');
   const pInfo = document.getElementById('phase-info');
   pInfo.textContent = state.phase === 'player' ? '蜀軍行動階段' : (state.phase === 'enemy' ? '敵軍行動中...' : '戰局結束');
   pInfo.style.color = state.phase === 'player' ? '#6ec6ff' : '#ff7b7b';
@@ -1466,7 +1701,7 @@ function updateSidebar() {
     `;
   } else {
     fLabel.textContent = '未選擇';
-    details.innerHTML = '點擊地圖部隊或建築查看情報。可對<b>火球</b>施放火計或弩兵亂射，觸發水陸連環大爆炸！';
+    details.innerHTML = '點擊地圖部隊或建築查看情報。點擊上方<b>「✨新武將登錄」</b>可自訂武將直接派上戰場！';
   }
 
   const canAct = u && u.faction === 'player' && !u.acted && state.phase === 'player';
@@ -1529,7 +1764,7 @@ function assignDeputy(unitId, depId) {
 
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-// ==================== 13. Canvas 六角格、軍事建築與部隊渲染 ====================
+// ==================== 14. Canvas 六角格、軍事建築與部隊渲染 ====================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -1629,7 +1864,7 @@ function render() {
     ctx.fillText(`耐久:${city.hp}`, x, y + 14);
   }
 
-  // 3. 軍事建築繪製（箭樓／陣／鼓樂台／火球）
+  // 3. 軍事建築繪製
   for (const b of state.buildings) {
     if (b.hp <= 0) continue;
     const { x, y } = hexToPixel(b.col, b.row);
@@ -1638,7 +1873,6 @@ function render() {
     const isBlue = b.faction === 'player';
     const isSelected = state.selectedBuilding && state.selectedBuilding.id === b.id;
 
-    // 若選中此建築，高亮顯示其作用／爆炸光環
     if (isSelected) {
       for (let rr = 0; rr < ROWS; rr++) {
         for (let cc = 0; cc < COLS; cc++) {
@@ -1738,8 +1972,8 @@ function render() {
 }
 
 // 初始化
-addLog(`<span class="c-gold">歡迎來到《三國志11戰棋 v3.1》！</span>`);
-addLog(`<span class="c-fire">【新陷阱】「💣火球」已實裝：敵陣前線預置了兩顆相鄰火球，對其施放「火計」或弩兵「亂射」可觸發水陸連環爆炸！</span>`);
+addLog(`<span class="c-gold">歡迎來到《三國志11戰棋 v3.2》！</span>`);
+addLog(`<span class="c-green">【新功能】「✨新武將登錄」已上線：點擊頂部按鈕即可自訂武將姓名、統武智、特技與兵種並直接派上戰場！</span>`);
 updateTopBar(); updateSidebar(); render();
 </script>
 </body>
