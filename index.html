@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>三國志11 威力加強版戰棋模擬器 v4.0（推拉戰法聯動／井闌兵裝／localStorage存檔）</title>
+<title>三國志11 威力加強版戰棋模擬器 v5.0（圍棋選城二分天下／強行搶港／鬼謀水火）</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
@@ -17,21 +17,23 @@
     min-height: 48px; background: linear-gradient(90deg, #1f2429, #2c241d, #1f2429);
     border-bottom: 2px solid #8c6d3f;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    padding: 5px 12px; gap: 6px; font-size: 13px; flex-shrink: 0;
+    padding: 5px 10px; gap: 5px; font-size: 12.5px; flex-shrink: 0;
   }
-  .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   .badge {
     background: #2b3138; border: 1px solid #8c6d3f;
-    padding: 4px 8px; border-radius: 4px; font-weight: bold; color: #f3d28b;
+    padding: 4px 7px; border-radius: 4px; font-weight: bold; color: #f3d28b;
     white-space: nowrap;
   }
   .btn-top {
     background: #5c4322; color: #fff4d8; border: 1px solid #c99e57;
-    padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;
-    font-size: 12.5px; transition: 0.15s; touch-action: manipulation; white-space: nowrap;
+    padding: 5px 9px; border-radius: 4px; cursor: pointer; font-weight: bold;
+    font-size: 12px; transition: 0.15s; touch-action: manipulation; white-space: nowrap;
   }
   .btn-top:hover:not(:disabled) { background: #7d5b2e; }
   .btn-top:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-go { background: #4b326e; border-color: #b78cff; color: #f4ebff; }
+  .btn-go:hover:not(:disabled) { background: #644391; }
   .btn-newgen { background: #265947; border-color: #6fd4ad; color: #e3fff4; }
   .btn-newgen:hover:not(:disabled) { background: #32755d; }
   .btn-save { background: #26486b; border-color: #6eb5ff; color: #e6f3ff; }
@@ -39,7 +41,7 @@
   .btn-end { background: #7a2626; border-color: #d46a6a; }
   .btn-end:hover:not(:disabled) { background: #9e3131; }
 
-  /* 主遊戲區（橫向平板與電腦版） */
+  /* 主遊戲區 */
   #main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
   #canvas-wrap {
     flex: 1; min-width: 0; min-height: 0; position: relative; background: #1a1e1c;
@@ -53,8 +55,8 @@
 
   /* 右側控制與情報面板 */
   #sidebar {
-    width: 330px; flex-shrink: 0; background: #1c2024; border-left: 2px solid #8c6d3f;
-    display: flex; flex-direction: column; padding: 8px; gap: 7px;
+    width: 335px; flex-shrink: 0; background: #1c2024; border-left: 2px solid #8c6d3f;
+    display: flex; flex-direction: column; padding: 8px; gap: 6px;
     overflow-y: auto;
   }
   .panel {
@@ -86,24 +88,25 @@
   }
 
   /* 指令按鈕區 */
-  #cmd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  #cmd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .cmd-btn {
     background: #2f3740; color: #ece6d8; border: 1px solid #756244;
-    padding: 7px 4px; min-height: 34px; border-radius: 4px; cursor: pointer; font-size: 12px;
+    padding: 6px 4px; min-height: 32px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
     text-align: center; transition: 0.12s; touch-action: manipulation;
   }
   .cmd-btn:hover:not(:disabled), .cmd-btn:active:not(:disabled) { background: #46525e; border-color: #f3d28b; }
   .cmd-btn.active { background: #735324; border-color: #ffd479; color: #fff; font-weight: bold; }
-  .cmd-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .cmd-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+  .cmd-march { border-color: #b78cff; color: #eadbff; }
   .cmd-special { border-color: #5c9ead; color: #a8ecff; }
   .cmd-duel { border-color: #d47a55; color: #ffccb8; }
   .cmd-build { border-color: #7ab865; color: #c7f5b8; }
   .cmd-trap { border-color: #e07a38; color: #ffd1b3; }
 
   /* 戰報紀錄 */
-  .log-panel { flex: 1; display: flex; flex-direction: column; min-height: 110px; flex-shrink: 1; }
+  .log-panel { flex: 1; display: flex; flex-direction: column; min-height: 105px; flex-shrink: 1; }
   #log-box {
-    flex: 1; overflow-y: auto; font-size: 12px; line-height: 1.45;
+    flex: 1; overflow-y: auto; font-size: 12px; line-height: 1.42;
     background: #15181b; padding: 6px; border-radius: 4px; border: 1px solid #383e45;
   }
   .log-entry { margin-bottom: 4px; border-bottom: 1px dashed #262b30; padding-bottom: 2px; }
@@ -113,36 +116,54 @@
   .c-fire { color: #ff944d; font-weight: bold; }
   .c-water { color: #4deeea; font-weight: bold; }
   .c-green { color: #8ce973; font-weight: bold; }
+  .c-purple { color: #cfa8ff; font-weight: bold; }
 
   /* 平板直向模式 */
-  @media (max-width: 820px) {
+  @media (max-width: 850px) {
     body { height: auto; min-height: 100dvh; overflow-y: auto; }
     #main { flex-direction: column; overflow: visible; }
-    #canvas-wrap { flex: none; height: 48vh; min-height: 280px; }
+    #canvas-wrap { flex: none; height: 48vh; min-height: 290px; }
     #sidebar {
       width: 100%; border-left: none; border-top: 2px solid #8c6d3f;
       overflow-y: visible;
     }
     #cmd-list { grid-template-columns: repeat(3, 1fr); }
-    #cmd-wait { grid-column: span 2 !important; }
     .log-panel { min-height: 150px; }
   }
 
   /* 通用彈窗遮罩 */
   .modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.84);
     display: none; align-items: center; justify-content: center; z-index: 99;
     padding: 10px;
   }
   .modal-box {
     background: #20252b; border: 2px solid #c99e57; border-radius: 8px;
-    width: min(580px, 95vw); max-height: 88dvh; overflow-y: auto;
-    padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+    width: min(650px, 96vw); max-height: 90dvh; overflow-y: auto;
+    padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.85);
   }
   select, input[type="text"] {
     background: #16191c; color: #fff; border: 1px solid #8c6d3f;
-    padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 12.5px;
+    padding: 5px 8px; border-radius: 4px; font-family: inherit; font-size: 12.5px;
   }
+
+  /* 圍棋選城二分天下棋盤樣式 */
+  .go-board-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    background: #2b2114; border: 2px solid #9e7b44; border-radius: 6px;
+    padding: 10px; margin: 8px 0;
+  }
+  .go-node {
+    background: #1c2024; border: 1.5px solid #5e503a; border-radius: 6px;
+    padding: 7px 5px; text-align: center; cursor: pointer; transition: 0.15s;
+    min-height: 64px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .go-node:hover:not(.claimed) { border-color: #ffd56b; background: #2c333b; transform: translateY(-2px); }
+  .go-node.claimed-player { background: #173559; border-color: #6ec6ff; cursor: default; }
+  .go-node.claimed-enemy { background: #591717; border-color: #ff7b7b; cursor: default; }
+  .go-node-title { font-weight: bold; font-size: 13px; color: #fff; }
+  .go-node-sub { font-size: 10.5px; color: #b8c2cc; margin-top: 2px; }
+  .go-node-gen { font-size: 11px; font-weight: bold; margin-top: 3px; }
 
   /* 新武將登錄與永久名冊樣式 */
   .ng-row {
@@ -158,19 +179,15 @@
     padding: 6px 10px; font-size: 12px; color: #d8d0c0; margin-bottom: 10px;
     border-radius: 0 4px 4px 0;
   }
-  .roster-box {
-    margin-top: 12px; border-top: 1px solid #4a3d29; padding-top: 10px;
-  }
-  .roster-list {
-    max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
-  }
+  .roster-box { margin-top: 10px; border-top: 1px solid #4a3d29; padding-top: 8px; }
+  .roster-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
   .roster-item {
     display: flex; justify-content: space-between; align-items: center;
     background: #161a1e; border: 1px solid #3c434d; border-radius: 5px;
     padding: 6px 10px; font-size: 12px; gap: 8px;
   }
 
-  /* 存檔／讀檔槽位樣式 */
+  /* 存檔槽位樣式 */
   .save-slot {
     background: #171b20; border: 1px solid #4e5866; border-radius: 6px;
     padding: 10px 12px; margin-bottom: 9px;
@@ -212,59 +229,102 @@
 <div id="topbar">
   <div class="top-group">
     <span class="badge" id="turn-info">255年 7月 上旬 (第1回合)</span>
-    <span class="badge" id="phase-info" style="color:#6ec6ff;">蜀軍行動階段</span>
-    <span class="badge" id="tp-info">技巧值 (TP)：0 / 50 (科技 Lv.1)</span>
+    <span class="badge" id="phase-info" style="color:#6ec6ff;">藍軍行動階段</span>
+    <span class="badge" id="tp-info">藍軍TP:0 ｜ 紅軍TP:0</span>
   </div>
   <div class="top-group">
+    <button class="btn-top btn-go" id="btn-godraft" onclick="openGoDraftModal()">♟️圍棋選城開局</button>
+    <button class="btn-top" id="btn-mode-toggle" onclick="toggleGameMode()">🤖 對戰AI</button>
     <button class="btn-top btn-save" id="btn-saveload" onclick="openSaveLoadModal()">💾存檔／讀檔</button>
     <button class="btn-top btn-newgen" id="btn-newgen" onclick="openNewGenModal()">✨新武將登錄</button>
-    <button class="btn-top" id="btn-deputy" onclick="openFormationModal()">⚔️兵裝／副將編制</button>
-    <button class="btn-top" id="btn-tech" onclick="researchTech()" disabled>技巧研發 (50 TP)</button>
-    <button class="btn-top btn-end" id="btn-endturn" onclick="endPlayerTurn()">結束本旬</button>
+    <button class="btn-top" id="btn-deputy" onclick="openFormationModal()">⚔️兵裝／副將</button>
+    <button class="btn-top" id="btn-tech" onclick="researchTech()" disabled>科技研發(50TP)</button>
+    <button class="btn-top btn-end" id="btn-endturn" onclick="endActiveFactionTurn()">結束本旬</button>
   </div>
 </div>
 
 <div id="main">
   <div id="canvas-wrap">
-    <canvas id="gameCanvas" width="930" height="650"></canvas>
+    <canvas id="gameCanvas" width="990" height="710"></canvas>
   </div>
 
   <div id="sidebar">
     <div class="panel" id="unit-panel">
       <div class="panel-title">
-        <span>部隊／建築情報</span>
+        <span>部隊／城港／建築情報</span>
         <span id="unit-faction">未選擇</span>
       </div>
       <div id="unit-details" style="font-size:12px; color:#b8b2a6;">
-        點擊地圖上的部隊或軍事建築查看能力、兵裝戰法與效果範圍。
+        點擊地圖上的部隊、城池、港口或軍事建築查看情報。可點擊上方<b>「♟️圍棋選城開局」</b>體驗二分天下輪流落子佈局！
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-title"><span>部隊指令</span><span style="font-size:11px;color:#aaa;">WPK戰法聯動版</span></div>
+      <div class="panel-title"><span>部隊指令</span><span style="font-size:11px;color:#cfa8ff;">圍棋大局觀競技版</span></div>
       <div id="cmd-list">
         <button class="cmd-btn" id="cmd-move" onclick="setMode('move')" disabled>移動</button>
+        <button class="cmd-btn cmd-march" id="cmd-march" onclick="activateForcedMarch()" disabled>🐎強行+3格(-15氣)</button>
         <button class="cmd-btn" id="cmd-attack" onclick="setMode('attack')" disabled>普通攻擊</button>
-        <button class="cmd-btn" id="cmd-tactic" onclick="setMode('tactic')" disabled>兵種戰法 (-15氣)</button>
-        <button class="cmd-btn" id="cmd-fire" onclick="setMode('fire')" disabled>計略：火計 (-15氣)</button>
-        <button class="cmd-btn" id="cmd-stun" onclick="setMode('stun')" disabled>計略：混亂 (-15氣)</button>
-        <button class="cmd-btn" id="cmd-ambush" onclick="setMode('ambush')" disabled>計略：伏兵 (-15氣)</button>
-        <button class="cmd-btn cmd-special" id="cmd-fireship" onclick="setMode('fireship')" disabled>⚓投放火船 (-20氣)</button>
+        <button class="cmd-btn" id="cmd-tactic" onclick="setMode('tactic')" disabled>兵種戰法(-15氣)</button>
+        <button class="cmd-btn" id="cmd-fire" onclick="setMode('fire')" disabled>計略:火計(-15氣)</button>
+        <button class="cmd-btn" id="cmd-stun" onclick="setMode('stun')" disabled>計略:混亂(-15氣)</button>
+        <button class="cmd-btn" id="cmd-ambush" onclick="setMode('ambush')" disabled>計略:伏兵(-15氣)</button>
+        <button class="cmd-btn cmd-special" id="cmd-fireship" onclick="setMode('fireship')" disabled>⚓投放火船(-20氣)</button>
         <button class="cmd-btn cmd-special" id="cmd-detonate" onclick="setMode('detonate')" disabled>💥引爆火船</button>
-        <button class="cmd-btn cmd-duel" id="cmd-duel" onclick="setMode('duel')" disabled>⚔️武將單挑 (-15氣)</button>
-        <button class="cmd-btn cmd-duel" id="cmd-debate" onclick="setMode('debate')" disabled>💬軍師舌戰 (-15氣)</button>
-        <button class="cmd-btn cmd-build" id="cmd-build_tower" onclick="setMode('build_tower')" disabled>🏹建箭樓 (-15氣)</button>
-        <button class="cmd-btn cmd-build" id="cmd-build_camp" onclick="setMode('build_camp')" disabled>⛺建陣 (-15氣)</button>
-        <button class="cmd-btn cmd-build" id="cmd-build_drum" onclick="setMode('build_drum')" disabled>🥁鼓樂台 (-15氣)</button>
-        <button class="cmd-btn cmd-build" id="cmd-build_wall" onclick="setMode('build_wall')" disabled>🧱築土壘 (-15氣)</button>
-        <button class="cmd-btn cmd-trap" id="cmd-build_fireball" onclick="setMode('build_fireball')" disabled>💣埋設火球 (-15氣)</button>
-        <button class="cmd-btn" id="cmd-wait" onclick="waitUnit()" disabled>待機 (結束行動)</button>
+        <button class="cmd-btn cmd-duel" id="cmd-duel" onclick="setMode('duel')" disabled>⚔️武將單挑(-15氣)</button>
+        <button class="cmd-btn cmd-duel" id="cmd-debate" onclick="setMode('debate')" disabled>💬軍師舌戰(-15氣)</button>
+        <button class="cmd-btn cmd-build" id="cmd-build_tower" onclick="setMode('build_tower')" disabled>🏹建箭樓(-15氣)</button>
+        <button class="cmd-btn cmd-build" id="cmd-build_camp" onclick="setMode('build_camp')" disabled>⛺建陣(-15氣)</button>
+        <button class="cmd-btn cmd-build" id="cmd-build_drum" onclick="setMode('build_drum')" disabled>🥁鼓樂台(-15氣)</button>
+        <button class="cmd-btn cmd-build" id="cmd-build_wall" onclick="setMode('build_wall')" disabled>🧱築土壘(-15氣)</button>
+        <button class="cmd-btn cmd-trap" id="cmd-build_fireball" onclick="setMode('build_fireball')" disabled>💣埋火球(-15氣)</button>
+        <button class="cmd-btn" id="cmd-wait" onclick="waitUnit()" style="grid-column: span 2;" disabled>待機 (結束本隊行動)</button>
       </div>
     </div>
 
     <div class="panel log-panel">
-      <div class="panel-title"><span>戰場軍情戰報</span></div>
+      <div class="panel-title"><span>戰場軍情與大局戰報</span></div>
       <div id="log-box"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 0. 圍棋式「選城二分天下 ＆ 武將選秀」彈窗 -->
+<div class="modal-overlay" id="godraft-modal">
+  <div class="modal-box">
+    <div class="panel-title">
+      <span>♟️ 把三國志11當圍棋在玩：選城二分天下 ＆ 武將選秀</span>
+      <span id="draft-turn-badge" style="color:#6ec6ff; font-size:12px;">藍軍先手落子</span>
+    </div>
+    <p style="font-size:12px; color:#ccc; margin:0 0 8px 0; line-height:1.45;">
+      雙方如同下圍棋一般輪流點選城池落子（各選 4 座城池＋4 名主將）：搶占<b>江陵天元</b>、串連<b>梁柱防線</b>、或用<b>新野插眼反包圍</b>！
+    </p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#16191d; padding:8px 10px; border-radius:5px; margin-bottom:6px; font-size:12px;">
+      <div>
+        本手徵召主將：
+        <select id="draft-general-select"></select>
+      </div>
+      <label style="cursor:pointer; color:#ffd56b;">
+        <input type="checkbox" id="draft-truce-chk" checked> ⏳ 開局停戰 2 回合（卡位搶港口）
+      </label>
+      <label style="cursor:pointer; color:#a8ecff;">
+        <input type="checkbox" id="draft-ban-combo" checked> ⚖️ 競技規則：禁輔佐+威風同隊
+      </label>
+    </div>
+
+    <div class="go-board-grid" id="go-board-grid"></div>
+
+    <div id="draft-commentary" style="background:#14171a; border-left:3px solid #b78cff; padding:7px 10px; font-size:12px; color:#e3d6ff; margin-bottom:10px; min-height:38px;">
+      💡 <b>圍棋大局提示</b>：首手搶占<b>【江陵】</b>（長江中樞、免疫水上破城）或<b>【漢中】</b>（西北門戶）可掌握戰略先手！
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <button class="btn-top" style="background:#3a3f45; border-color:#777;" onclick="closeModal('godraft-modal')">取消返回</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-top btn-go" onclick="autoCompleteGoDraft()">⚡ AI 自動模擬剩餘落子</button>
+        <button class="btn-top btn-newgen" id="btn-start-drafted" onclick="finishGoDraftAndStart()" disabled>⚔️ 完成佈局・正式開戰！</button>
+      </div>
     </div>
   </div>
 </div>
@@ -277,11 +337,11 @@
       <span style="font-size:11.5px; color:#6ec6ff;">共 3 組存檔槽</span>
     </div>
     <p style="font-size:12px; color:#bbb; margin:0 0 10px 0;">
-      可隨時保存當前戰場進度（含全軍兵裝、位置、兵力、氣力、建築陷阱、火船與科技等級），關閉瀏覽器後仍可讀取續戰。
+      可隨時保存當前戰場進度（含雙軍城池歸屬、港口占領、兵裝位置、火船陷阱與科技等級），關閉瀏覽器後仍可讀取續戰。
     </p>
     <div id="saveload-slots-container"></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; border-top:1px solid #4a3d29; padding-top:10px;">
-      <button class="btn-top btn-end" onclick="resetBattleConfirm()">🔄 重新開始新戰局</button>
+      <button class="btn-top btn-end" onclick="resetBattleConfirm()">🔄 重置為預設戰局</button>
       <button class="btn-top" onclick="closeModal('saveload-modal')">關閉視窗</button>
     </div>
   </div>
@@ -349,7 +409,10 @@
 
     <div class="ng-row" style="margin-bottom:6px;">
       <span>專屬特技</span>
-      <select id="ng-skill" onchange="syncNewGenUI()" style="width:225px;">
+      <select id="ng-skill" onchange="syncNewGenUI()" style="width:235px;">
+        <option value="鬼謀">鬼謀（計略射程+1格・水上火攻破城）</option>
+        <option value="威風">威風（攻擊命中額外削減敵軍20氣力）</option>
+        <option value="輔佐">輔佐（鄰接友軍攻擊時自動連攜追擊）</option>
         <option value="鬥神">鬥神（槍戟戰法必暴擊且撞擊+30%）</option>
         <option value="神將">神將（武力高於敵方必暴擊）</option>
         <option value="神算">神算（計略必中且不受低智計略）</option>
@@ -359,8 +422,6 @@
         <option value="弓神">弓神（弩兵亂射不誤傷友軍）</option>
         <option value="虛實">虛實（智力高於敵方計略必中）</option>
         <option value="連戰">連戰（物理攻擊額外+25%傷害）</option>
-        <option value="反計">反計（計略成功率額外+20%）</option>
-        <option value="剛將">剛將（部隊防禦力額外+15%）</option>
       </select>
     </div>
 
@@ -389,7 +450,7 @@
   <div class="modal-box">
     <div class="panel-title"><span>⚔️ 出陣兵裝選擇 ＆ 副將配置</span></div>
     <p style="font-size:12px; color:#ccc; margin-top:0; line-height:1.45;">
-      選擇適合對手的<b>兵裝</b>與<b>副將</b>：更換兵裝需消耗 <b>5 氣力</b>（第1回合免費）。注意編入<b>互相厭惡</b>武將（如諸葛亮＋魏延）將使智力暴跌並失去神算！
+      選擇適合對手的<b>兵裝</b>與<b>副將</b>（更換兵裝需 5 氣力，第1回合免費）。注意：<b>互相厭惡</b>武將同隊將使智力暴跌並失去神算；若開啟競技規則則禁止「輔佐＋威風」同隊連攜。
     </p>
     <div id="deputy-config-list" style="display:flex; flex-direction:column; gap:9px; margin:10px 0;"></div>
     <div style="text-align:right;">
@@ -462,6 +523,9 @@
 <script>
 // ==================== 1. 武將、特技、兵裝與軍事建築資料庫 ====================
 const SKILL_DESCRIPTIONS = {
+  '鬼謀': '【鬼謀】計略（火計、混亂）射程 +1 格（達3格），水上施放火計可重創沿江非不破水城！',
+  '威風': '【威風】攻擊或戰法命中時，額外削減目標部隊 20 點氣力，使敵軍無法施放戰法。',
+  '輔佐': '【輔佐】當鄰接友軍攻擊敵軍時，自動發動支援連攜追擊！',
   '鬥神': '【鬥神】槍兵戰法「突出」與戟兵戰法「熊手」必定觸發暴擊，且推拉撞擊傷害 +30%。',
   '神將': '【神將】武力高於敵方時，普通攻擊與兵種戰法必定觸發暴擊（1.45倍傷害）。',
   '神算': '【神算】計略（火計、混亂、伏兵）100% 必中，且免疫非神算敵軍的計略干擾。',
@@ -476,19 +540,22 @@ const SKILL_DESCRIPTIONS = {
 };
 
 const GENERALS = {
-  zhuge:    { id:'zhuge',    name:'諸葛亮', ldr:92, war:38, int:100, naval:'A', skill:'神算', dislike:['weiyan'] },
-  zhaoyun:  { id:'zhaoyun',  name:'趙雲',   ldr:91, war:96, int:76,  naval:'A', skill:'洞察', dislike:[] },
-  guanyu:   { id:'guanyu',   name:'關羽',   ldr:95, war:97, int:75,  naval:'A', skill:'神將', dislike:[] },
-  zhangfei: { id:'zhangfei', name:'張飛',   ldr:85, war:98, int:30,  naval:'B', skill:'鬥神', dislike:[] },
-  huang:    { id:'huang',    name:'黃忠',   ldr:86, war:93, int:60,  naval:'B', skill:'弓神', dislike:[] },
-  weiyan:   { id:'weiyan',   name:'魏延',   ldr:82, war:92, int:69,  naval:'B', skill:'連戰', dislike:['zhuge'] },
-  jiangwei: { id:'jiangwei', name:'姜維',   ldr:90, war:89, int:90,  naval:'A', skill:'反計', dislike:[] },
+  zhuge:     { id:'zhuge',     name:'諸葛亮', ldr:92, war:38, int:100, naval:'A', troop:'bow',     skill:'神算', dislike:['weiyan'] },
+  zhaoyun:   { id:'zhaoyun',   name:'趙雲',   ldr:91, war:96, int:76,  naval:'A', troop:'cavalry', skill:'洞察', dislike:[] },
+  guanyu:    { id:'guanyu',    name:'關羽',   ldr:95, war:97, int:75,  naval:'A', troop:'halberd', skill:'神將', dislike:[] },
+  zhangfei:  { id:'zhangfei',  name:'張飛',   ldr:85, war:98, int:30,  naval:'B', troop:'spear',   skill:'鬥神', dislike:[] },
+  huang:     { id:'huang',     name:'黃忠',   ldr:86, war:93, int:60,  naval:'B', troop:'jinglan', skill:'弓神', dislike:[] },
+  weiyan:    { id:'weiyan',    name:'魏延',   ldr:82, war:92, int:69,  naval:'B', troop:'spear',   skill:'連戰', dislike:['zhuge'] },
+  jiangwei:  { id:'jiangwei',  name:'姜維',   ldr:90, war:89, int:90,  naval:'A', troop:'cavalry', skill:'反計', dislike:[] },
+  guanping:  { id:'guanping',  name:'關平',   ldr:82, war:84, int:74,  naval:'A', troop:'spear',   skill:'輔佐', dislike:[] },
 
-  caocao:   { id:'caocao',   name:'曹操',   ldr:96, war:72, int:91,  naval:'A', skill:'虛實', dislike:[] },
-  zhouyu:   { id:'zhouyu',   name:'周瑜',   ldr:97, war:71, int:96,  naval:'S', skill:'火神', dislike:[] },
-  lubu:     { id:'lubu',     name:'呂布',   ldr:87, war:100,int:26,  naval:'C', skill:'飛將', dislike:[] },
-  yufan:    { id:'yufan',    name:'虞翻',   ldr:45, war:46, int:82,  naval:'B', skill:'虛實', dislike:[] },
-  xiahoudun:{ id:'xiahoudun',name:'夏侯惇', ldr:88, war:90, int:58,  naval:'B', skill:'剛將', dislike:[] }
+  luxun:     { id:'luxun',     name:'陸遜',   ldr:96, war:69, int:95,  naval:'S', troop:'bow',     skill:'鬼謀', dislike:[] },
+  ganning:   { id:'ganning',   name:'甘寧',   ldr:86, war:94, int:70,  naval:'S', troop:'cavalry', skill:'威風', dislike:[] },
+  caocao:    { id:'caocao',    name:'曹操',   ldr:96, war:72, int:91,  naval:'A', troop:'halberd', skill:'虛實', dislike:[] },
+  zhouyu:    { id:'zhouyu',    name:'周瑜',   ldr:97, war:71, int:96,  naval:'S', troop:'bow',     skill:'火神', dislike:[] },
+  lubu:      { id:'lubu',      name:'呂布',   ldr:87, war:100,int:26,  naval:'C', troop:'cavalry', skill:'飛將', dislike:[] },
+  yufan:     { id:'yufan',     name:'虞翻',   ldr:45, war:46, int:82,  naval:'B', troop:'spear',   skill:'虛實', dislike:[] },
+  xiahoudun: { id:'xiahoudun', name:'夏侯惇', ldr:88, war:90, int:58,  naval:'B', troop:'halberd', skill:'剛將', dislike:[] }
 };
 
 const NAVAL_MULT = { S: 1.25, A: 1.05, B: 0.9, C: 0.7 };
@@ -510,33 +577,61 @@ const BUILDINGS_INFO = {
   fireball: { type:'fireball', name:'火球',   icon:'💣', maxHp:300,  range:1, desc:'火攻陷阱：遭火計、攻擊、亂射或敵軍被推拉撞入時猛烈爆炸，對周圍 7 格造成 1,800 傷害並連環引爆！' }
 };
 
-// ==================== 2. 六角格地圖與遊戲狀態 ====================
-const COLS = 12, ROWS = 9;
-const HEX_R = 36;
+// ==================== 2. 13x10 多名城大戰略六角格地圖與狀態 ====================
+const COLS = 13, ROWS = 10;
+const HEX_R = 35;
 const HEX_W = Math.sqrt(3) * HEX_R;
 const HEX_H = 2 * HEX_R;
-const OFFSET_X = 65, OFFSET_Y = 62;
+const OFFSET_X = 62, OFFSET_Y = 56;
 
+// 0:平原, 1:森林, 2:山地, 3:漢水/長江水域
 const MAP_LAYOUT = [
-  [0,0,1,0,3,3,3,0,0,1,0,0],
-  [0,0,0,1,3,3,0,0,1,0,0,0],
-  [0,0,0,0,3,3,0,1,0,0,0,0],
-  [0,1,0,0,0,3,3,0,0,2,0,0],
-  [0,0,0,1,0,0,3,1,0,0,0,0],
-  [0,0,2,0,0,3,3,1,0,0,1,0],
-  [0,0,0,0,1,3,3,0,0,0,0,0],
-  [0,0,0,1,0,3,3,0,1,0,0,0],
-  [0,0,1,0,3,3,3,0,0,1,0,0]
+  [0,0,2,0,0,1,3,3,0,0,1,0,0],
+  [0,0,0,0,1,0,3,3,0,1,0,0,0],
+  [0,1,0,2,0,0,3,0,0,0,0,1,0],
+  [0,0,0,0,0,1,3,0,1,0,0,0,0],
+  [0,0,1,0,0,3,3,3,0,0,1,0,0],
+  [0,0,0,0,3,3,0,3,3,0,0,0,0],
+  [0,1,0,3,3,0,0,0,3,3,0,1,0],
+  [0,0,0,3,0,0,1,0,0,3,0,0,0],
+  [0,0,1,3,0,1,0,0,1,3,0,0,0],
+  [0,0,0,3,3,0,0,0,3,3,0,0,0]
+];
+
+// 10 座戰略名城（含漢中、長安、洛陽、陳留、宛城、新野、襄陽、江陵、壽春、廬江）
+const STRATEGIC_CITIES_TEMPLATE = [
+  { id:'hanzhong', name:'漢中', col:1,  row:2, waterProof:false, links:['changan'],            desc:'西北門戶，進可攻關中、退可守蜀地。' },
+  { id:'changan',  name:'長安', col:3,  row:1, waterProof:false, links:['hanzhong','luoyang'], desc:'關中重鎮，與漢中、洛陽串連可構築西北梁柱防線。' },
+  { id:'luoyang',  name:'洛陽', col:5,  row:1, waterProof:false, links:['changan','chenliu'],  desc:'中原天險，關卡環繞，穩健守勢核心。' },
+  { id:'chenliu',  name:'陳留', col:8,  row:1, waterProof:false, links:['luoyang','shouchun'], desc:'中原樞紐，與洛陽相輔相成、可支援白馬港。' },
+  { id:'wancheng', name:'宛城', col:5,  row:3, waterProof:false, links:['luoyang','xinye'],    desc:'中原與荊北咽喉，易受新野與洛陽夾擊。' },
+  { id:'xinye',    name:'新野', col:6,  row:5, waterProof:false, links:['wancheng','xiangyang'],desc:'荊北天元插眼要地！可同時威脅宛城與控制襄陽。' },
+  { id:'xiangyang',name:'襄陽', col:4,  row:5, waterProof:false, links:['xinye','jiangling'],  desc:'漢水南岸重鎮，與江陵、新野構成荊州鐵三角。' },
+  { id:'jiangling',name:'江陵', col:4,  row:8, waterProof:true,  links:['xiangyang','lujiang'],desc:'【圍棋第一手天元】坐鎮長江中樞，免疫水上破城！' },
+  { id:'shouchun', name:'壽春', col:10, row:4, waterProof:false, links:['chenliu','lujiang'],  desc:'淮南堅城，與廬江串連可鎖死東南半壁。' },
+  { id:'lujiang',  name:'廬江', col:10, row:7, waterProof:true,  links:['shouchun','jiangling'],desc:'【長江東南角位】進可水戰、退可陸守，免疫水上破城！' }
+];
+
+// 2 座戰略港口（漢津港、白馬港）
+const STRATEGIC_PORTS_TEMPLATE = [
+  { id:'port_hanjin', name:'漢津港', col:5, row:6, owner:'neutral', desc:'漢水與長江交匯要津，占領後每回合 +15 TP 與 +10 氣力。' },
+  { id:'port_baima',  name:'白馬港', col:7, row:2, owner:'neutral', desc:'黃河／中原水陸轉運樞紐，【強行】搶占可逆轉中原戰局！' }
 ];
 
 let state = {
   turn: 1,
-  phase: 'player',
-  tp: 0,
-  techLv: 1,
+  phase: 'player', // 'player' | 'enemy' | 'gameover'
+  pvpMode: false,  // false: 1P vs AI, true: 1P 藍軍 vs 2P 紅軍
+  truceTurns: 0,   // 開局停戰剩餘回合數
+  banAuxMajesty: true,
+  tpPlayer: 0,
+  tpEnemy: 0,
+  techLvPlayer: 1,
+  techLvEnemy: 1,
   customGenCount: 0,
   selectedUnit: null,
   selectedBuilding: null,
+  selectedCityOrPort: null,
   hoveredHex: null,
   mode: null,
   reachableHexes: [],
@@ -544,6 +639,7 @@ let state = {
   fireHexes: {},
   fireShips: [],
   buildings: [],
+  ports: [],
   floatingTexts: []
 };
 
@@ -554,58 +650,335 @@ let availableDeputies = [];
 function initDefaultBattlefield() {
   state.turn = 1;
   state.phase = 'player';
-  state.tp = 0;
-  state.techLv = 1;
+  state.truceTurns = 0;
+  state.tpPlayer = 0;
+  state.tpEnemy = 0;
+  state.techLvPlayer = 1;
+  state.techLvEnemy = 1;
   state.customGenCount = 0;
   state.selectedUnit = null;
   state.selectedBuilding = null;
+  state.selectedCityOrPort = null;
   state.mode = null;
   state.reachableHexes = [];
   state.targetHexes = [];
   state.fireHexes = {};
   state.floatingTexts = [];
 
-  cities = [
-    { id:'hanzhong', name:'漢中', faction:'player', col:1, row:4, hp:5000, maxHp:5000 },
-    { id:'changan',  name:'長安', faction:'enemy',  col:10,row:4, hp:5000, maxHp:5000 }
-  ];
+  cities = STRATEGIC_CITIES_TEMPLATE.map(c => {
+    let faction = 'neutral';
+    if (['hanzhong','xiangyang','jiangling','xinye'].includes(c.id)) faction = 'player';
+    if (['changan','luoyang','chenliu','shouchun'].includes(c.id)) faction = 'enemy';
+    return { ...c, faction, hp: 4500, maxHp: 4500, pillarBonus: false };
+  });
+  recalculatePillarBonuses(false);
+
+  state.ports = STRATEGIC_PORTS_TEMPLATE.map(p => ({ ...p, owner: 'neutral' }));
 
   units = [
-    // 我軍（蜀漢五虎與名將出陣）
-    { id:'u1', faction:'player', main:'zhaoyun',  deputy:null,    troop:'cavalry', hp:8000, maxHp:8000, will:100, col:2, row:2, moved:false, acted:false, stun:0 },
-    { id:'u2', faction:'player', main:'zhangfei', deputy:null,    troop:'spear',   hp:8500, maxHp:8500, will:100, col:3, row:4, moved:false, acted:false, stun:0 },
-    { id:'u3', faction:'player', main:'guanyu',   deputy:null,    troop:'halberd', hp:8500, maxHp:8500, will:100, col:3, row:5, moved:false, acted:false, stun:0 },
-    { id:'u4', faction:'player', main:'zhuge',    deputy:'weiyan',troop:'bow',     hp:7500, maxHp:7500, will:100, col:2, row:6, moved:false, acted:false, stun:0 },
-    { id:'u5', faction:'player', main:'huang',    deputy:null,    troop:'jinglan', hp:7000, maxHp:7000, will:100, col:1, row:5, moved:false, acted:false, stun:0 },
+    // 藍軍（蜀吳聯軍／玩家）
+    { id:'u1', faction:'player', main:'zhaoyun',  deputy:null,       troop:'cavalry', hp:8000, maxHp:8000, will:100, col:2, row:2, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'u2', faction:'player', main:'zhangfei', deputy:null,       troop:'spear',   hp:8500, maxHp:8500, will:100, col:5, row:5, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'u3', faction:'player', main:'guanyu',   deputy:'guanping', troop:'halberd', hp:8500, maxHp:8500, will:100, col:4, row:7, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'u4', faction:'player', main:'zhuge',    deputy:null,       troop:'bow',     hp:7500, maxHp:7500, will:100, col:3, row:5, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'u5', faction:'player', main:'huang',    deputy:null,       troop:'jinglan', hp:7000, maxHp:7000, will:100, col:2, row:3, moved:false, acted:false, stun:0, forcedMarched:false },
 
-    // 敵軍（魏吳聯軍）
-    { id:'e1', faction:'enemy',  main:'lubu',     deputy:null,    troop:'cavalry', hp:8500, maxHp:8500, will:100, col:8, row:2, moved:false, acted:false, stun:0 },
-    { id:'e2', faction:'enemy',  main:'caocao',   deputy:'xiahoudun',troop:'halberd',hp:8500,maxHp:8500,will:100, col:8, row:4, moved:false, acted:false, stun:0 },
-    { id:'e3', faction:'enemy',  main:'zhouyu',   deputy:'yufan', troop:'bow',     hp:8000, maxHp:8000, will:100, col:7, row:6, moved:false, acted:false, stun:0 },
-    { id:'e4', faction:'enemy',  main:'yufan',    deputy:null,    troop:'spear',   hp:7000, maxHp:7000, will:100, col:8, row:5, moved:false, acted:false, stun:0 }
+    // 紅軍（魏吳豪傑／AI 或 2P）
+    { id:'e1', faction:'enemy',  main:'lubu',     deputy:null,       troop:'cavalry', hp:8500, maxHp:8500, will:100, col:6, row:1, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'e2', faction:'enemy',  main:'caocao',   deputy:'xiahoudun',troop:'halberd', hp:8500, maxHp:8500, will:100, col:4, row:1, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'e3', faction:'enemy',  main:'luxun',    deputy:null,       troop:'bow',     hp:8000, maxHp:8000, will:100, col:9, row:4, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'e4', faction:'enemy',  main:'ganning',  deputy:null,       troop:'cavalry', hp:8000, maxHp:8000, will:100, col:9, row:5, moved:false, acted:false, stun:0, forcedMarched:false },
+    { id:'e5', faction:'enemy',  main:'zhouyu',   deputy:'yufan',    troop:'bow',     hp:8000, maxHp:8000, will:100, col:8, row:2, moved:false, acted:false, stun:0, forcedMarched:false }
   ];
 
   state.fireShips = [
-    { id:'fs1', faction:'player', col:4, row:2, hp:500 },
-    { id:'fs2', faction:'enemy',  col:6, row:6, hp:500 }
+    { id:'fs1', faction:'player', col:4, row:9, hp:500 },
+    { id:'fs2', faction:'enemy',  col:8, row:5, hp:500 }
   ];
   state.buildings = [
-    { id:'b_init1', type:'tower',    faction:'enemy',  col:9, row:4, hp:1500, maxHp:1500 },
-    { id:'b_fb1',   type:'fireball', faction:'player', col:7, row:4, hp:300,  maxHp:300 },
-    { id:'b_fb2',   type:'fireball', faction:'player', col:7, row:5, hp:300,  maxHp:300 }
+    { id:'b_fb1', type:'fireball', faction:'player', col:6, row:4, hp:300, maxHp:300 },
+    { id:'b_tw1', type:'tower',    faction:'enemy',  col:7, row:1, hp:1500, maxHp:1500 }
   ];
 
-  availableDeputies = ['weiyan', 'jiangwei'];
+  availableDeputies = ['weiyan', 'jiangwei', 'guanping', 'yufan', 'xiahoudun'];
   getSavedCustomGenerals().forEach(g => {
     GENERALS[g.id] = { ...g };
     if (!availableDeputies.includes(g.id)) availableDeputies.push(g.id);
   });
 
-  document.getElementById('turn-info').textContent = '255年 7月 上旬 (第1回合)';
+  updateTurnBanner();
 }
 
-// ==================== 3. localStorage 戰場存檔／讀檔與永久新武將名冊 ====================
-const STORAGE_SAVES_KEY = 'sanguo11_battle_saves_v1';
+function recalculatePillarBonuses(applyHpBoost = false) {
+  for (const c of cities) {
+    if (c.faction === 'neutral') { c.pillarBonus = false; continue; }
+    const linkedFriendly = c.links.some(lid => {
+      const peer = cities.find(pc => pc.id === lid);
+      return peer && peer.faction === c.faction;
+    });
+    if (linkedFriendly && !c.pillarBonus && applyHpBoost) {
+      c.maxHp += 1000;
+      c.hp += 1000;
+    }
+    c.pillarBonus = linkedFriendly;
+  }
+}
+
+// ==================== 3. 圍棋式「選城二分天下 ＆ 武將選秀」系統 ====================
+let draftState = null;
+
+function openGoDraftModal() {
+  const poolIds = ['jiangling','hanzhong','changan','luoyang','chenliu','shouchun','lujiang','xinye','xiangyang','wancheng'];
+  const boardNodes = poolIds.map(id => {
+    const base = STRATEGIC_CITIES_TEMPLATE.find(c => c.id === id);
+    return { ...base, owner: null, generalId: null };
+  });
+
+  const genPool = ['zhuge','zhaoyun','guanyu','zhangfei','huang','luxun','ganning','caocao','zhouyu','lubu','jiangwei','weiyan'];
+  getSavedCustomGenerals().forEach(cg => {
+    GENERALS[cg.id] = { ...cg };
+    if (!genPool.includes(cg.id)) genPool.unshift(cg.id);
+  });
+
+  draftState = {
+    nodes: boardNodes,
+    availableGens: [...genPool],
+    turn: 'player', // 'player' (藍軍) | 'enemy' (紅軍)
+    picksPlayer: 0,
+    picksEnemy: 0,
+    maxPicksEach: 4
+  };
+
+  renderGoDraftUI();
+  document.getElementById('godraft-modal').style.display = 'flex';
+}
+
+function renderGoDraftUI() {
+  const ds = draftState;
+  const isDone = (ds.picksPlayer >= ds.maxPicksEach && ds.picksEnemy >= ds.maxPicksEach);
+  const badge = document.getElementById('draft-turn-badge');
+  if (isDone) {
+    badge.textContent = '✅ 雙方各4城佈局完成！';
+    badge.style.color = '#8ce973';
+  } else if (ds.turn === 'player') {
+    badge.textContent = `🔵 藍軍落子 (${ds.picksPlayer}/${ds.maxPicksEach})`;
+    badge.style.color = '#6ec6ff';
+  } else {
+    badge.textContent = `🔴 紅軍落子 (${ds.picksEnemy}/${ds.maxPicksEach})`;
+    badge.style.color = '#ff7b7b';
+  }
+
+  const sel = document.getElementById('draft-general-select');
+  sel.innerHTML = '';
+  ds.availableGens.forEach(gid => {
+    const g = GENERALS[gid];
+    const tName = TROOP_TYPES[g.troop]?.name || '槍兵';
+    const opt = document.createElement('option');
+    opt.value = gid;
+    opt.textContent = `${g.name} [${tName}｜統${g.ldr}/武${g.war}/智${g.int}｜${g.skill}]`;
+    sel.appendChild(opt);
+  });
+  sel.disabled = isDone;
+
+  const grid = document.getElementById('go-board-grid');
+  grid.innerHTML = '';
+  ds.nodes.forEach(node => {
+    const div = document.createElement('div');
+    div.className = 'go-node' + (node.owner ? ` claimed claimed-${node.owner}` : '');
+    const gName = node.generalId ? GENERALS[node.generalId].name : '未落子';
+    const tags = node.waterProof ? '🛡️不破水城' : '要衝城池';
+    div.innerHTML = `
+      <div class="go-node-title">${node.owner === 'player' ? '🔵' : (node.owner === 'enemy' ? '🔴' : '🏯')}${node.name}</div>
+      <div class="go-node-sub">${tags}</div>
+      <div class="go-node-gen" style="color:${node.owner==='player'?'#7ee2ff':(node.owner==='enemy'?'#ff9e9e':'#888')};">${gName}</div>
+    `;
+    if (!node.owner && !isDone) {
+      div.onclick = () => handleGoDraftPick(node.id);
+    }
+    grid.appendChild(div);
+  });
+
+  document.getElementById('btn-start-drafted').disabled = !isDone;
+}
+
+function evaluateGoMoveCommentary(faction, node, genObj) {
+  const fLabel = faction === 'player' ? '🔵藍軍' : '🔴紅軍';
+  const linkedOwned = node.links.filter(lid => draftState.nodes.find(n => n.id === lid)?.owner === faction);
+  let comment = `<b>${fLabel}</b> 落子<b>【${node.name}】</b>並徵召 <b>${genObj.name}</b>（${genObj.skill}）：`;
+
+  if (node.id === 'jiangling') {
+    comment += `搶占全圖第一手天元中樞！江陵坐鎮長江正中央且免疫水上破城，進可攻退可守！`;
+  } else if (node.id === 'xinye') {
+    comment += `在荊北中心「新野」插下一眼！同時壓制宛城並連動襄陽，逼迫對手陷入兩難反包圍！`;
+  } else if (node.id === 'lujiang') {
+    comment += `占領長江東南角位「廬江」！水上不破之城，徹底穩固東南水陸防線！`;
+  } else if (linkedOwned.length > 0) {
+    const peerNames = linkedOwned.map(id => STRATEGIC_CITIES_TEMPLATE.find(c => c.id === id).name).join('、');
+    comment += `與【${peerNames}】成功串連成<b>「梁柱防線」</b>，城池耐久與駐軍防禦大幅強化！`;
+  } else {
+    comment += `${node.desc}`;
+  }
+  document.getElementById('draft-commentary').innerHTML = comment;
+}
+
+function handleGoDraftPick(cityId) {
+  const ds = draftState;
+  const node = ds.nodes.find(n => n.id === cityId);
+  if (!node || node.owner) return;
+
+  const sel = document.getElementById('draft-general-select');
+  const chosenGenId = sel.value || ds.availableGens[0];
+  if (!chosenGenId) return;
+
+  node.owner = ds.turn;
+  node.generalId = chosenGenId;
+  ds.availableGens = ds.availableGens.filter(id => id !== chosenGenId);
+
+  if (ds.turn === 'player') ds.picksPlayer++;
+  else ds.picksEnemy++;
+
+  evaluateGoMoveCommentary(ds.turn, node, GENERALS[chosenGenId]);
+
+  if (ds.picksPlayer >= ds.maxPicksEach && ds.picksEnemy >= ds.maxPicksEach) {
+    renderGoDraftUI();
+    return;
+  }
+
+  ds.turn = ds.turn === 'player' ? 'enemy' : 'player';
+  renderGoDraftUI();
+
+  // 若為單人對戰 AI，且輪到紅軍落子，自動執行AI圍棋大局觀選城
+  if (!state.pvpMode && ds.turn === 'enemy' && ds.picksEnemy < ds.maxPicksEach) {
+    setTimeout(performAiGoDraftPick, 350);
+  }
+}
+
+function performAiGoDraftPick() {
+  const ds = draftState;
+  if (!ds || ds.turn !== 'enemy' || ds.picksEnemy >= ds.maxPicksEach) return;
+
+  const priorityOrder = ['jiangling','hanzhong','luoyang','changan','lujiang','xinye','shouchun','chenliu','xiangyang','wancheng'];
+  const unpicked = ds.nodes.filter(n => !n.owner);
+  if (unpicked.length === 0) return;
+
+  // 優先串連自己已選城池的梁柱，否則按大局觀權重選城
+  unpicked.sort((a, b) => {
+    const linkA = a.links.some(lid => ds.nodes.find(n => n.id === lid)?.owner === 'enemy') ? -3 : 0;
+    const linkB = b.links.some(lid => ds.nodes.find(n => n.id === lid)?.owner === 'enemy') ? -3 : 0;
+    return (priorityOrder.indexOf(a.id) + linkA) - (priorityOrder.indexOf(b.id) + linkB);
+  });
+
+  const bestCity = unpicked[0];
+  const bestGen = ds.availableGens[0];
+  if (!bestGen) return;
+
+  bestCity.owner = 'enemy';
+  bestCity.generalId = bestGen;
+  ds.availableGens = ds.availableGens.filter(id => id !== bestGen);
+  ds.picksEnemy++;
+
+  evaluateGoMoveCommentary('enemy', bestCity, GENERALS[bestGen]);
+  ds.turn = 'player';
+  renderGoDraftUI();
+}
+
+function autoCompleteGoDraft() {
+  const ds = draftState;
+  while (ds.picksPlayer < ds.maxPicksEach || ds.picksEnemy < ds.maxPicksEach) {
+    const unpicked = ds.nodes.filter(n => !n.owner);
+    if (unpicked.length === 0 || ds.availableGens.length === 0) break;
+    const node = unpicked[0];
+    const genId = ds.availableGens.shift();
+    node.owner = ds.turn;
+    node.generalId = genId;
+    if (ds.turn === 'player') ds.picksPlayer++;
+    else ds.picksEnemy++;
+    ds.turn = ds.turn === 'player' ? 'enemy' : 'player';
+  }
+  document.getElementById('draft-commentary').innerHTML = `⚡ <b>已完成雙方二分天下選城落子！</b>點擊右下角「完成佈局・正式開戰」進入戰場。`;
+  renderGoDraftUI();
+}
+
+function finishGoDraftAndStart() {
+  const ds = draftState;
+  const useTruce = document.getElementById('draft-truce-chk').checked;
+  state.banAuxMajesty = document.getElementById('draft-ban-combo').checked;
+
+  state.turn = 1;
+  state.phase = 'player';
+  state.truceTurns = useTruce ? 2 : 0;
+  state.tpPlayer = 0;
+  state.tpEnemy = 0;
+  state.techLvPlayer = 1;
+  state.techLvEnemy = 1;
+  state.customGenCount = 0;
+  state.selectedUnit = null;
+  state.selectedBuilding = null;
+  state.selectedCityOrPort = null;
+  state.mode = null;
+  state.reachableHexes = [];
+  state.targetHexes = [];
+  state.fireHexes = {};
+  state.fireShips = [];
+  state.buildings = [];
+  state.floatingTexts = [];
+
+  cities = STRATEGIC_CITIES_TEMPLATE.map(c => {
+    const picked = ds.nodes.find(n => n.id === c.id);
+    const faction = (picked && picked.owner) ? picked.owner : 'neutral';
+    return { ...c, faction, hp: 4500, maxHp: 4500, pillarBonus: false };
+  });
+  recalculatePillarBonuses(true);
+
+  state.ports = STRATEGIC_PORTS_TEMPLATE.map(p => ({ ...p, owner: 'neutral' }));
+
+  units = [];
+  ds.nodes.forEach((node, idx) => {
+    if (node.owner && node.generalId) {
+      const g = GENERALS[node.generalId];
+      // 找城池旁最近空地部署主將部隊
+      const spawnCandidates = [{ col: node.col, row: node.row }, ...getNeighbors(node.col, node.row)];
+      const spot = spawnCandidates.find(h => isValidHex(h.col, h.row) && MAP_LAYOUT[h.row][h.col] !== 2 && !getUnitAt(h.col, h.row)) || { col: node.col, row: node.row };
+      units.push({
+        id: `draft_u_${idx}`,
+        faction: node.owner,
+        main: g.id,
+        deputy: null,
+        troop: TROOP_TYPES[g.troop] ? g.troop : 'spear',
+        hp: 8200,
+        maxHp: 8200,
+        will: 100,
+        col: spot.col,
+        row: spot.row,
+        moved: false,
+        acted: false,
+        stun: 0,
+        forcedMarched: false
+      });
+      if (node.owner === 'player' && g.id.startsWith('custom_')) state.customGenCount++;
+    }
+  });
+
+  // 首手占領江陵者獲得 +20 TP 戰略先手獎勵
+  const jiangling = cities.find(c => c.id === 'jiangling');
+  if (jiangling && jiangling.faction === 'player') state.tpPlayer += 20;
+  if (jiangling && jiangling.faction === 'enemy') state.tpEnemy += 20;
+
+  availableDeputies = ds.availableGens.filter(id => Boolean(GENERALS[id]));
+  closeModal('godraft-modal');
+
+  document.getElementById('log-box').innerHTML = '';
+  addLog(`<span class="c-purple">♟️【圍棋選城二分天下】佈局完成！占領「江陵」之勢力獲得 +20 TP 戰略先手！</span>`);
+  if (state.truceTurns > 0) {
+    addLog(`<span class="c-gold">⏳【停戰協定生效】前 ${state.truceTurns} 回合為戰略卡位期，雙方可利用【強行】搶占漢津港與白馬港！</span>`);
+  }
+  updateTurnBanner();
+  updateTopBar();
+  updateSidebar();
+}
+
+// ==================== 4. localStorage 戰場存檔／讀檔與永久新武將名冊 ====================
+const STORAGE_SAVES_KEY = 'sanguo11_battle_saves_v2';
 const STORAGE_ROSTER_KEY = 'sanguo11_custom_generals_v1';
 let memoryFallbackSaves = [null, null, null];
 let memoryFallbackRoster = [];
@@ -616,18 +989,13 @@ function getSaveSlots() {
     if (!raw) return [null, null, null];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) && parsed.length === 3 ? parsed : [null, null, null];
-  } catch (e) {
-    return memoryFallbackSaves;
-  }
+  } catch (e) { return memoryFallbackSaves; }
 }
 
 function setSaveSlots(slots) {
   memoryFallbackSaves = slots;
-  try {
-    localStorage.setItem(STORAGE_SAVES_KEY, JSON.stringify(slots));
-  } catch (e) {
-    addLog(`<span class="c-red">⚠️ 瀏覽器安全限制無法寫入本地硬碟，已暫存於本次分頁記憶體中。</span>`);
-  }
+  try { localStorage.setItem(STORAGE_SAVES_KEY, JSON.stringify(slots)); }
+  catch (e) { addLog(`<span class="c-red">⚠️ 瀏覽器限制寫入本地硬碟，已暫存於本次分頁記憶體。</span>`); }
 }
 
 function getSavedCustomGenerals() {
@@ -636,16 +1004,12 @@ function getSavedCustomGenerals() {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return memoryFallbackRoster;
-  }
+  } catch (e) { return memoryFallbackRoster; }
 }
 
 function setSavedCustomGenerals(list) {
   memoryFallbackRoster = list;
-  try {
-    localStorage.setItem(STORAGE_ROSTER_KEY, JSON.stringify(list));
-  } catch (e) {}
+  try { localStorage.setItem(STORAGE_ROSTER_KEY, JSON.stringify(list)); } catch (e) {}
 }
 
 function openSaveLoadModal() {
@@ -673,7 +1037,7 @@ function renderSaveLoadSlots() {
         <div class="save-slot-actions">
           <button class="btn-top btn-save" onclick="saveBattleToSlot(${idx})">💾 覆蓋</button>
           <button class="btn-top btn-newgen" onclick="loadBattleFromSlot(${idx})">📂 讀取</button>
-          <button class="btn-top btn-end" onclick="deleteSaveSlot(${idx})" title="刪除此存檔">🗑️</button>
+          <button class="btn-top btn-end" onclick="deleteSaveSlot(${idx})">🗑️</button>
         </div>
       `;
     } else {
@@ -693,8 +1057,8 @@ function renderSaveLoadSlots() {
 }
 
 function saveBattleToSlot(slotIndex) {
-  if (state.phase !== 'player') {
-    alert('請在「蜀軍行動階段」再進行存檔！');
+  if (state.phase === 'enemy' && !state.pvpMode) {
+    alert('請等待敵軍 AI 行動結束後再進行存檔！');
     return;
   }
   const customGenerals = {};
@@ -702,8 +1066,8 @@ function saveBattleToSlot(slotIndex) {
     if (gid.startsWith('custom_')) customGenerals[gid] = { ...gObj };
   }
 
-  const playerAlive = units.filter(u => u.faction === 'player' && u.hp > 0).length;
-  const enemyAlive = units.filter(u => u.faction === 'enemy' && u.hp > 0).length;
+  const pCities = cities.filter(c => c.faction === 'player' && c.hp > 0).length;
+  const eCities = cities.filter(c => c.faction === 'enemy' && c.hp > 0).length;
   const xun = ['上旬', '中旬', '下旬'][(state.turn - 1) % 3];
   const turnLabel = `255年 ${7 + Math.floor((state.turn - 1)/3)}月 ${xun} (第${state.turn}回合)`;
 
@@ -715,15 +1079,22 @@ function saveBattleToSlot(slotIndex) {
   slots[slotIndex] = {
     savedAt,
     turnLabel,
-    summary: `蜀軍 ${playerAlive} 隊 vs 敵軍 ${enemyAlive} 隊 ｜ TP: ${state.tp} (科技 Lv.${state.techLv})`,
+    summary: `藍軍 ${pCities} 城 vs 紅軍 ${eCities} 城 ｜ TP ${state.tpPlayer}:${state.tpEnemy}`,
     state: {
       turn: state.turn,
-      tp: state.tp,
-      techLv: state.techLv,
+      phase: state.phase,
+      pvpMode: state.pvpMode,
+      truceTurns: state.truceTurns,
+      banAuxMajesty: state.banAuxMajesty,
+      tpPlayer: state.tpPlayer,
+      tpEnemy: state.tpEnemy,
+      techLvPlayer: state.techLvPlayer,
+      techLvEnemy: state.techLvEnemy,
       customGenCount: state.customGenCount,
       fireHexes: JSON.parse(JSON.stringify(state.fireHexes)),
       fireShips: JSON.parse(JSON.stringify(state.fireShips)),
-      buildings: JSON.parse(JSON.stringify(state.buildings))
+      buildings: JSON.parse(JSON.stringify(state.buildings)),
+      ports: JSON.parse(JSON.stringify(state.ports))
     },
     cities: JSON.parse(JSON.stringify(cities)),
     units: JSON.parse(JSON.stringify(units)),
@@ -734,7 +1105,7 @@ function saveBattleToSlot(slotIndex) {
 
   setSaveSlots(slots);
   renderSaveLoadSlots();
-  addLog(`<span class="c-gold">💾【戰場存檔】已將當前戰局保存至「存檔槽 ${slotIndex + 1}」（${turnLabel}）！</span>`);
+  addLog(`<span class="c-gold">💾【戰場存檔】已將當前戰局保存至「存檔槽 ${slotIndex + 1}」！</span>`);
 }
 
 function loadBattleFromSlot(slotIndex) {
@@ -743,25 +1114,32 @@ function loadBattleFromSlot(slotIndex) {
   if (!data) return;
 
   if (data.customGenerals) {
-    for (const [gid, gObj] of Object.entries(data.customGenerals)) {
-      GENERALS[gid] = { ...gObj };
-    }
+    for (const [gid, gObj] of Object.entries(data.customGenerals)) GENERALS[gid] = { ...gObj };
   }
 
-  state.turn = data.state.turn;
-  state.phase = 'player';
-  state.tp = data.state.tp;
-  state.techLv = data.state.techLv;
-  state.customGenCount = data.state.customGenCount || 0;
-  state.fireHexes = JSON.parse(JSON.stringify(data.state.fireHexes || {}));
-  state.fireShips = JSON.parse(JSON.stringify(data.state.fireShips || []));
-  state.buildings = JSON.parse(JSON.stringify(data.state.buildings || []));
-  state.selectedUnit = null;
-  state.selectedBuilding = null;
-  state.mode = null;
-  state.reachableHexes = [];
-  state.targetHexes = [];
-  state.floatingTexts = [];
+  Object.assign(state, {
+    turn: data.state.turn,
+    phase: data.state.phase || 'player',
+    pvpMode: Boolean(data.state.pvpMode),
+    truceTurns: data.state.truceTurns || 0,
+    banAuxMajesty: data.state.banAuxMajesty !== undefined ? data.state.banAuxMajesty : true,
+    tpPlayer: data.state.tpPlayer || 0,
+    tpEnemy: data.state.tpEnemy || 0,
+    techLvPlayer: data.state.techLvPlayer || 1,
+    techLvEnemy: data.state.techLvEnemy || 1,
+    customGenCount: data.state.customGenCount || 0,
+    fireHexes: JSON.parse(JSON.stringify(data.state.fireHexes || {})),
+    fireShips: JSON.parse(JSON.stringify(data.state.fireShips || [])),
+    buildings: JSON.parse(JSON.stringify(data.state.buildings || [])),
+    ports: JSON.parse(JSON.stringify(data.state.ports || STRATEGIC_PORTS_TEMPLATE)),
+    selectedUnit: null,
+    selectedBuilding: null,
+    selectedCityOrPort: null,
+    mode: null,
+    reachableHexes: [],
+    targetHexes: [],
+    floatingTexts: []
+  });
 
   cities = JSON.parse(JSON.stringify(data.cities));
   units = JSON.parse(JSON.stringify(data.units));
@@ -770,19 +1148,13 @@ function loadBattleFromSlot(slotIndex) {
   getSavedCustomGenerals().forEach(g => {
     GENERALS[g.id] = { ...g };
     const isMainOnField = units.some(u => u.hp > 0 && u.main === g.id);
-    if (!isMainOnField && !availableDeputies.includes(g.id)) {
-      availableDeputies.push(g.id);
-    }
+    if (!isMainOnField && !availableDeputies.includes(g.id)) availableDeputies.push(g.id);
   });
 
-  const xun = ['上旬', '中旬', '下旬'][(state.turn - 1) % 3];
-  document.getElementById('turn-info').textContent = `255年 ${7 + Math.floor((state.turn - 1)/3)}月 ${xun} (第${state.turn}回合)`;
-  if (data.logsHtml) {
-    document.getElementById('log-box').innerHTML = data.logsHtml;
-  }
-
+  if (data.logsHtml) document.getElementById('log-box').innerHTML = data.logsHtml;
   addLog(`<span class="c-gold">📂【讀取進度】成功讀取「存檔槽 ${slotIndex + 1}」（${data.turnLabel}）！</span>`);
   closeModal('saveload-modal');
+  updateTurnBanner();
   updateTopBar();
   updateSidebar();
 }
@@ -796,7 +1168,7 @@ function deleteSaveSlot(slotIndex) {
 }
 
 function resetBattleConfirm() {
-  if (!confirm('確定要放棄目前進度並重新開始第 1 回合戰局嗎？（已保存的存檔與新武將名冊不會被刪除）')) return;
+  if (!confirm('確定要重置為第 1 回合預設戰局嗎？（已保存的存檔與新武將名冊不會被刪除）')) return;
   initDefaultBattlefield();
   document.getElementById('log-box').innerHTML = '';
   addLog(`<span class="c-gold">🔄 戰局已重置為第 1 回合初始狀態！</span>`);
@@ -805,7 +1177,7 @@ function resetBattleConfirm() {
   updateSidebar();
 }
 
-// ==================== 4. 新武將登錄與永久名冊邏輯 ====================
+// ==================== 5. 新武將登錄與永久名冊邏輯 ====================
 const SAMPLE_NAMES = ['趙統', '關索', '馬雲騄', '張星彩', '諸葛瞻', '廖化', '王平', '陳到', '法正', '徐庶'];
 
 function openNewGenModal() {
@@ -824,30 +1196,26 @@ function syncNewGenUI() {
 }
 
 function randomizeNewGen() {
-  const randomName = SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)];
-  document.getElementById('ng-name').value = randomName;
+  document.getElementById('ng-name').value = SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)];
   document.getElementById('ng-ldr').value = Math.floor(65 + Math.random() * 35);
   document.getElementById('ng-war').value = Math.floor(55 + Math.random() * 45);
   document.getElementById('ng-int').value = Math.floor(55 + Math.random() * 45);
-
   const troops = Object.keys(TROOP_TYPES);
   document.getElementById('ng-troop').value = troops[Math.floor(Math.random() * troops.length)];
-
   const navals = ['S', 'A', 'B'];
   document.getElementById('ng-naval').value = navals[Math.floor(Math.random() * navals.length)];
-
   const skills = Object.keys(SKILL_DESCRIPTIONS);
   document.getElementById('ng-skill').value = skills[Math.floor(Math.random() * skills.length)];
   syncNewGenUI();
 }
 
-function findSpawnHexNearHanzhong() {
-  const hanzhong = cities.find(c => c.id === 'hanzhong') || { col: 1, row: 4 };
+function findSpawnHexForFaction(faction) {
+  const anchor = cities.find(c => c.faction === faction && c.hp > 0) || cities[0];
   const candidates = [];
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (isHexEmptyForBuild(c, r)) {
-        candidates.push({ col: c, row: r, dist: hexDistance(hanzhong, { col: c, row: r }) });
+        candidates.push({ col: c, row: r, dist: hexDistance(anchor, { col: c, row: r }) });
       }
     }
   }
@@ -857,16 +1225,10 @@ function findSpawnHexNearHanzhong() {
 
 function registerNewGeneral(deployAsMain) {
   const rawName = document.getElementById('ng-name').value.trim();
-  if (!rawName) {
-    alert('請輸入新武將姓名！');
-    return;
-  }
+  if (!rawName) { alert('請輸入新武將姓名！'); return; }
 
   const savedRoster = getSavedCustomGenerals();
-  if (savedRoster.length >= 12) {
-    alert('永久新武將名冊已達上限（12 名），請先刪除部分舊名冊武將！');
-    return;
-  }
+  if (savedRoster.length >= 12) { alert('永久新武將名冊已達上限（12 名）！'); return; }
 
   const ldr = parseInt(document.getElementById('ng-ldr').value, 10);
   const war = parseInt(document.getElementById('ng-war').value, 10);
@@ -876,15 +1238,7 @@ function registerNewGeneral(deployAsMain) {
   const skill = document.getElementById('ng-skill').value;
 
   const genId = 'custom_' + Date.now();
-  const newGenObj = {
-    id: genId,
-    name: rawName,
-    ldr, war, int,
-    troop,
-    naval,
-    skill,
-    dislike: []
-  };
+  const newGenObj = { id: genId, name: rawName, ldr, war, int, troop, naval, skill, dislike: [] };
 
   GENERALS[genId] = newGenObj;
   savedRoster.push(newGenObj);
@@ -895,7 +1249,7 @@ function registerNewGeneral(deployAsMain) {
     deploySavedGeneralAsMain(genId);
   } else {
     if (!availableDeputies.includes(genId)) availableDeputies.push(genId);
-    addLog(`<span class="c-green">✨【武將入冊】自訂武將「<b>${rawName}</b>」（統${ldr}/武${war}/智${int}｜特技：${skill}）已永久保存至本地名冊，並加入副將候補！</span>`);
+    addLog(`<span class="c-green">✨【武將入冊】自訂武將「<b>${rawName}</b>」（統${ldr}/武${war}/智${int}｜特技：${skill}）已永久保存至本地名冊！</span>`);
   }
 }
 
@@ -913,11 +1267,9 @@ function deploySavedGeneralAsMain(genId) {
     return;
   }
 
-  const spot = findSpawnHexNearHanzhong();
-  if (!spot) {
-    alert('漢中周邊已無空地可部署新部隊，請先移動周邊友軍！');
-    return;
-  }
+  const activeFaction = (state.pvpMode && state.phase === 'enemy') ? 'enemy' : 'player';
+  const spot = findSpawnHexForFaction(activeFaction);
+  if (!spot) { alert('我方城池周邊已無空地可部署新部隊！'); return; }
 
   units.forEach(u => { if (u.deputy === genId) u.deputy = null; });
   const depIdx = availableDeputies.indexOf(genId);
@@ -926,44 +1278,41 @@ function deploySavedGeneralAsMain(genId) {
   const troopType = TROOP_TYPES[g.troop] ? g.troop : 'cavalry';
   const newUnit = {
     id: 'u_custom_' + Date.now(),
-    faction: 'player',
+    faction: activeFaction,
     main: genId,
     deputy: null,
     troop: troopType,
-    hp: 7500,
-    maxHp: 7500,
+    hp: 7800,
+    maxHp: 7800,
     will: 100,
     col: spot.col,
     row: spot.row,
     moved: false,
     acted: false,
-    stun: 0
+    stun: 0,
+    forcedMarched: false
   };
   units.push(newUnit);
   state.customGenCount++;
   closeModal('newgen-modal');
 
   spawnFloatText(spot.col, spot.row, `✨${g.name}出陣!`, '#8ce973');
-  addLog(`<span class="c-green">✨【新武將出陣】「<b>${g.name}</b>」（統${g.ldr}/武${g.war}/智${g.int}｜特技：${g.skill}）率領【${TROOP_TYPES[troopType].name}】於漢中前線 (${spot.col},${spot.row}) 登場！</span>`);
+  addLog(`<span class="c-green">✨【新武將出陣】「<b>${g.name}</b>」（特技：${g.skill}）率領【${TROOP_TYPES[troopType].name}】於 (${spot.col},${spot.row}) 登場！</span>`);
 
   state.selectedUnit = newUnit;
   state.selectedBuilding = null;
+  state.selectedCityOrPort = null;
   setMode('move');
 }
 
 function deleteSavedGeneral(genId) {
   const savedRoster = getSavedCustomGenerals();
   const target = savedRoster.find(g => g.id === genId);
-  if (!target) return;
-  if (!confirm(`確定要從永久名冊中刪除「${target.name}」嗎？`)) return;
-
-  const updated = savedRoster.filter(g => g.id !== genId);
-  setSavedCustomGenerals(updated);
-
+  if (!target || !confirm(`確定要從永久名冊中刪除「${target.name}」嗎？`)) return;
+  setSavedCustomGenerals(savedRoster.filter(g => g.id !== genId));
   const depIdx = availableDeputies.indexOf(genId);
   if (depIdx !== -1) availableDeputies.splice(depIdx, 1);
   units.forEach(u => { if (u.deputy === genId) u.deputy = null; });
-
   renderSavedRosterList();
   updateSidebar();
 }
@@ -972,12 +1321,10 @@ function renderSavedRosterList() {
   const listEl = document.getElementById('saved-roster-list');
   const savedRoster = getSavedCustomGenerals();
   document.getElementById('roster-total-label').textContent = `${savedRoster.length} / 12 名`;
-
   if (savedRoster.length === 0) {
-    listEl.innerHTML = `<div style="font-size:12px; color:#888; text-align:center; padding:10px;">目前尚未保存任何自訂新武將，請於上方建立並保存。</div>`;
+    listEl.innerHTML = `<div style="font-size:12px; color:#888; text-align:center; padding:10px;">目前尚未保存任何自訂新武將。</div>`;
     return;
   }
-
   listEl.innerHTML = '';
   savedRoster.forEach(g => {
     const isOnField = units.some(u => u.hp > 0 && u.main === g.id);
@@ -997,14 +1344,14 @@ function renderSavedRosterList() {
           ${isOnField ? '已在陣中' : '⚔️ 徵召出陣'}
         </button>
         <button class="btn-top btn-end" style="padding:5px 7px; font-size:11.5px;"
-          onclick="deleteSavedGeneral('${g.id}')" title="從永久名冊刪除">🗑️</button>
+          onclick="deleteSavedGeneral('${g.id}')">🗑️</button>
       </div>
     `;
     listEl.appendChild(row);
   });
 }
 
-// ==================== 5. 六角格數學與縮放螢幕座標換算 ====================
+// ==================== 6. 六角格數學與縮放座標換算 ====================
 function hexToPixel(col, row) {
   const x = OFFSET_X + col * HEX_W + (row % 2 === 1 ? HEX_W / 2 : 0);
   const y = OFFSET_Y + row * (HEX_H * 0.75);
@@ -1014,8 +1361,7 @@ function hexToPixel(col, row) {
 function offsetToCube(col, row) {
   const x = col - (row - (row & 1)) / 2;
   const z = row;
-  const y = -x - z;
-  return { x, y, z };
+  return { x, y: -x - z, z };
 }
 
 function cubeToOffset(x, y, z) {
@@ -1029,11 +1375,8 @@ function isValidHex(col, row) {
 function clientToHex(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return null;
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const px = (clientX - rect.left) * scaleX;
-  const py = (clientY - rect.top) * scaleY;
-
+  const px = (clientX - rect.left) * (canvas.width / rect.width);
+  const py = (clientY - rect.top) * (canvas.height / rect.height);
   const x = px - OFFSET_X, y = py - OFFSET_Y;
   const q = (Math.sqrt(3) / 3 * x - 1 / 3 * y) / HEX_R;
   const r = (2 / 3 * y) / HEX_R;
@@ -1044,8 +1387,7 @@ function clientToHex(clientX, clientY) {
   else if (rDiff > sDiff) rr = -rq - rs;
   else rs = -rq - rr;
   const { col, row } = cubeToOffset(rq, rs, rr);
-  if (!isValidHex(col, row)) return null;
-  return { col, row };
+  return isValidHex(col, row) ? { col, row } : null;
 }
 
 function hexDistance(a, b) {
@@ -1066,10 +1408,11 @@ function getNeighbors(col, row) {
   return res;
 }
 
-// ==================== 6. 部隊、建築與地形查詢 ====================
+// ==================== 7. 部隊、城港、建築與地形查詢 ====================
 function isOnWater(u) { return MAP_LAYOUT[u.row][u.col] === 3; }
 function getUnitAt(col, row) { return units.find(u => u.hp > 0 && u.col === col && u.row === row); }
 function getCityAt(col, row) { return cities.find(c => c.hp > 0 && c.col === col && c.row === row); }
+function getPortAt(col, row) { return state.ports.find(p => p.col === col && p.row === row); }
 function getFireShipAt(col, row) { return state.fireShips.find(f => f.hp > 0 && f.col === col && f.row === row); }
 function getBuildingAt(col, row) { return state.buildings.find(b => b.hp > 0 && b.col === col && b.row === row); }
 
@@ -1077,27 +1420,25 @@ function isHexEmptyForBuild(col, row) {
   if (!isValidHex(col, row)) return false;
   const t = MAP_LAYOUT[row][col];
   if (t !== 0 && t !== 1) return false;
-  if (getUnitAt(col, row)) return false;
-  if (getCityAt(col, row)) return false;
-  if (getFireShipAt(col, row)) return false;
-  if (getBuildingAt(col, row)) return false;
+  if (getUnitAt(col, row) || getCityAt(col, row) || getPortAt(col, row) || getFireShipAt(col, row) || getBuildingAt(col, row)) return false;
   if (state.fireHexes[`${col},${row}`]) return false;
   return true;
 }
 
 function isHexPassableForForcedMove(col, row) {
-  if (!isValidHex(col, row)) return false;
-  if (MAP_LAYOUT[row][col] === 2) return false; // 山地不可通行
-  if (getUnitAt(col, row)) return false;
-  if (getCityAt(col, row)) return false;
+  if (!isValidHex(col, row) || MAP_LAYOUT[row][col] === 2) return false;
+  if (getUnitAt(col, row) || getCityAt(col, row)) return false;
   const bld = getBuildingAt(col, row);
-  // 火球與火船會在強制進入時引爆；其他建築（箭樓、陣、鼓樂台、土壘）會阻擋並造成衝撞
   if (bld && bld.type !== 'fireball') return false;
   return true;
 }
 
 function hasCampProtection(unit) {
   return state.buildings.some(b => b.hp > 0 && b.type === 'camp' && b.faction === unit.faction && hexDistance(unit, b) <= 2);
+}
+
+function hasPillarCityProtection(unit) {
+  return cities.some(c => c.hp > 0 && c.faction === unit.faction && c.pillarBonus && hexDistance(unit, c) <= 2);
 }
 
 function getUnitStats(u) {
@@ -1122,7 +1463,8 @@ function getUnitStats(u) {
     }
   }
 
-  const techBonus = 1 + (state.techLv - 1) * 0.1;
+  const techLv = u.faction === 'player' ? state.techLvPlayer : state.techLvEnemy;
+  const techBonus = 1 + (techLv - 1) * 0.1;
   const onWater = isOnWater(u);
   const baseTroop = TROOP_TYPES[u.troop] || TROOP_TYPES.spear;
   const troopInfo = onWater
@@ -1132,16 +1474,16 @@ function getUnitStats(u) {
   let atk = Math.floor((war * 12 + ldr * 4) * troopInfo.atkMod * techBonus);
   let def = Math.floor((ldr * 13 + war * 2) * troopInfo.defMod * techBonus);
   if (skills.includes('剛將')) def = Math.floor(def * 1.15);
+  if (hasPillarCityProtection(u)) def = Math.floor(def * 1.10);
 
   return { name: m.name, deputyName: d ? d.name : '無', ldr, war, int, naval, atk, def, skills, isDislike, onWater, troopInfo };
 }
 
 function hasSkill(u, skillName) { return getUnitStats(u).skills.includes(skillName); }
 
-// ==================== 7. 戰法強制位移（突出擊退／熊手拉扯／突破穿刺） ====================
+// ==================== 8. 戰法強制位移（突出擊退／熊手拉扯／突破穿刺） ====================
 function applyForcedDisplacement(attacker, target, modeType) {
   if (!target || target.hp <= 0) return;
-  const aStats = getUnitStats(attacker);
   const tStats = getUnitStats(target);
   const ac = offsetToCube(attacker.col, attacker.row);
   const tc = offsetToCube(target.col, target.row);
@@ -1149,15 +1491,12 @@ function applyForcedDisplacement(attacker, target, modeType) {
   let destHex = null;
 
   if (modeType === 'push') {
-    // 槍兵「突出」：沿著 attacker -> target 方向向後推 1 格
     const dx = tc.x - ac.x, dy = tc.y - ac.y, dz = tc.z - ac.z;
     destHex = cubeToOffset(tc.x + dx, tc.y + dy, tc.z + dz);
   } else if (modeType === 'pull') {
-    // 戟兵「熊手」：距離 2 格時拉至距離 1 格（自軍陣前）；距離 1 格時拉至自軍身後一格（誘敵入陷阱）
     if (dist >= 2) {
       const candidates = getNeighbors(target.col, target.row).filter(n => hexDistance(attacker, n) === 1);
       candidates.sort((a, b) => {
-        // 優先將敵軍拉往埋有火球或火焰的陷阱格！
         const trapA = (getBuildingAt(a.col, a.row)?.type === 'fireball' || state.fireHexes[`${a.col},${a.row}`]) ? 0 : 1;
         const trapB = (getBuildingAt(b.col, b.row)?.type === 'fireball' || state.fireHexes[`${b.col},${b.row}`]) ? 0 : 1;
         return trapA - trapB;
@@ -1175,10 +1514,10 @@ function applyForcedDisplacement(attacker, target, modeType) {
   if (isHexPassableForForcedMove(destHex.col, destHex.row)) {
     target.col = destHex.col;
     target.row = destHex.row;
+    checkPortCapture(target);
     spawnFloatText(target.col, target.row, `${actionLabel}!`, '#67d4ff');
     addLog(`<span class="c-blue">💨【戰法位移】${tStats.name}隊遭【${actionLabel}】強制移至 (${destHex.col},${destHex.row})！</span>`);
 
-    // 檢查落點是否踩中火球或火船
     const trapFireball = getBuildingAt(destHex.col, destHex.row);
     if (trapFireball && trapFireball.type === 'fireball') {
       addLog(`<span class="c-fire">⚡【陷阱觸發】${tStats.name}隊被強制撞入火球陷阱，當場引爆！</span>`);
@@ -1195,27 +1534,14 @@ function applyForcedDisplacement(attacker, target, modeType) {
       const fireDmg = 600;
       target.hp = Math.max(0, target.hp - fireDmg);
       spawnFloatText(target.col, target.row, `撞入火海 -${fireDmg}`, '#ff7733');
-      addLog(`<span class="c-fire">🔥 ${tStats.name}隊跌入烈火之中，額外燒傷 ${fireDmg} 兵力！</span>`);
       checkUnitDefeated(attacker, target);
     }
   } else {
-    // 後方有地形/建築/友軍阻擋 -> 發生衝撞擠壓傷害
     const slamMult = hasSkill(attacker, '鬥神') ? 1.3 : 1.0;
     const slamDmg = Math.floor(650 * slamMult);
     target.hp = Math.max(0, target.hp - slamDmg);
     spawnFloatText(target.col, target.row, `衝撞擠壓 -${slamDmg}!`, '#ff944d');
     addLog(`<span class="c-gold">💥【衝撞擠壓】${tStats.name}隊退路受阻猛烈撞擊，額外損失 ${slamDmg} 兵力！</span>`);
-
-    if (isValidHex(destHex.col, destHex.row)) {
-      const blockerUnit = getUnitAt(destHex.col, destHex.row);
-      if (blockerUnit && blockerUnit.faction !== attacker.faction) {
-        const splashDmg = Math.floor(450 * slamMult);
-        blockerUnit.hp = Math.max(0, blockerUnit.hp - splashDmg);
-        spawnFloatText(blockerUnit.col, blockerUnit.row, `波及衝撞 -${splashDmg}`, '#ffaa44');
-        addLog(`<span class="c-gold">💥 後方的 ${getUnitStats(blockerUnit).name}隊 遭撞擊波及，損失 ${splashDmg} 兵力！</span>`);
-        checkUnitDefeated(attacker, blockerUnit);
-      }
-    }
     checkUnitDefeated(attacker, target);
   }
 }
@@ -1226,7 +1552,6 @@ function applyCavalryBreakthrough(attacker, target) {
   const dx = tc.x - ac.x, dy = tc.y - ac.y, dz = tc.z - ac.z;
   const behindHex = cubeToOffset(tc.x + dx, tc.y + dy, tc.z + dz);
 
-  // 若敵軍身後一格無部隊、無城池、無建築且非山地，騎兵穿刺過去
   if (
     isValidHex(behindHex.col, behindHex.row) &&
     MAP_LAYOUT[behindHex.row][behindHex.col] !== 2 &&
@@ -1237,16 +1562,17 @@ function applyCavalryBreakthrough(attacker, target) {
   ) {
     attacker.col = behindHex.col;
     attacker.row = behindHex.row;
+    checkPortCapture(attacker);
     spawnFloatText(attacker.col, attacker.row, '🐎突破穿刺!', '#6ec6ff');
     addLog(`<span class="c-blue">🐎【騎兵突破】${getUnitStats(attacker).name}隊衝破敵陣方格，穿刺至 (${behindHex.col},${behindHex.row})！</span>`);
   }
 }
 
-// ==================== 8. 尋路與 ZOC 計算 ====================
+// ==================== 9. 尋路、ZOC 與【強行】急行軍計算 ====================
 function computeReachable(u) {
   const stats = getUnitStats(u);
-  const maxMove = stats.troopInfo.move;
-  const isFeiJiang = hasSkill(u, '飛將');
+  const maxMove = stats.troopInfo.move + (u.forcedMarched ? 3 : 0);
+  const isFeiJiang = hasSkill(u, '飛將') || u.forcedMarched;
   const visited = {};
   const queue = [{ col: u.col, row: u.row, cost: 0 }];
   visited[`${u.col},${u.row}`] = 0;
@@ -1274,7 +1600,7 @@ function computeReachable(u) {
 
       let moveCost = 1;
       if (terrain === 1 && !isFeiJiang) moveCost = 2;
-      if (terrain === 3 && stats.naval !== 'S') moveCost = 2;
+      if (terrain === 3 && stats.naval !== 'S' && !u.forcedMarched) moveCost = 2;
 
       const newCost = curr.cost + moveCost;
       const key = `${next.col},${next.row}`;
@@ -1288,7 +1614,28 @@ function computeReachable(u) {
   return result;
 }
 
-// ==================== 9. 軍事建築自動效果與火球／火船連環爆炸 ====================
+function activateForcedMarch() {
+  const u = state.selectedUnit;
+  if (!u || u.moved || u.acted || u.forcedMarched || u.will < 15) return;
+  u.will -= 15;
+  u.forcedMarched = true;
+  spawnFloatText(u.col, u.row, '🐎強行急行軍 +3格!', '#cfa8ff');
+  addLog(`<span class="c-purple">🐎【強行】${getUnitStats(u).name}隊發動急行軍（移動力 +3 格、無視森林減速），準備搶占要衝港口！</span>`);
+  setMode('move');
+}
+
+function checkPortCapture(u) {
+  const port = getPortAt(u.col, u.row);
+  if (port && port.owner !== u.faction) {
+    port.owner = u.faction;
+    const fLabel = u.faction === 'player' ? '🔵藍軍' : '🔴紅軍';
+    spawnFloatText(port.col, port.row, `⚓占領${port.name}!`, '#4deeea');
+    addLog(`<span class="c-water">⚓【搶港成功】${fLabel} ${getUnitStats(u).name}隊搶先登陸占領【${port.name}】！每回合將獲得額外 TP 與氣力補給！</span>`);
+    gainTPForFaction(u.faction, 15, `搶占${port.name}`);
+  }
+}
+
+// ==================== 10. 軍事建築自動效果與火球／火船連環爆炸 ====================
 function triggerArrowTowersForFaction(faction) {
   const towers = state.buildings.filter(b => b.hp > 0 && b.type === 'tower' && b.faction === faction);
   for (const t of towers) {
@@ -1297,17 +1644,13 @@ function triggerArrowTowersForFaction(faction) {
       targets.sort((a, b) => a.hp - b.hp);
       const victim = targets[0];
       let dmg = 500;
-      let campNote = '';
-      if (hasCampProtection(victim)) {
-        dmg = Math.floor(dmg * 0.75);
-        campNote = '(陣減傷)';
-      }
+      if (hasCampProtection(victim)) dmg = Math.floor(dmg * 0.75);
       victim.hp = Math.max(0, victim.hp - dmg);
-      spawnFloatText(victim.col, victim.row, `🏹箭樓 -${dmg}${campNote}`, '#ffae42');
-      addLog(`<span class="${faction==='player'?'c-green':'c-red'}">🏹【箭樓齊射】位於 (${t.col},${t.row}) 的箭樓自動射擊 ${getUnitStats(victim).name}隊，造成 ${dmg} 傷害${campNote}！</span>`);
+      spawnFloatText(victim.col, victim.row, `🏹箭樓 -${dmg}`, '#ffae42');
+      addLog(`<span class="${faction==='player'?'c-green':'c-red'}">🏹【箭樓齊射】(${t.col},${t.row}) 箭樓射擊 ${getUnitStats(victim).name}隊，造成 ${dmg} 傷害！</span>`);
       if (victim.hp <= 0) {
         addLog(`<span class="c-gold">★ ${getUnitStats(victim).name}隊 遭箭樓射殺潰散！</span>`);
-        if (faction === 'player') gainTP(25, `箭樓擊破${getUnitStats(victim).name}隊`);
+        gainTPForFaction(faction, 25, `箭樓擊破${getUnitStats(victim).name}隊`);
         checkVictory();
       }
     }
@@ -1320,14 +1663,10 @@ function triggerDrumPlatforms() {
     const allies = units.filter(u => u.hp > 0 && u.faction === d.faction && hexDistance(d, u) <= 2);
     for (const ally of allies) {
       if (ally.will < 100) {
-        const before = ally.will;
-        ally.will = Math.min(100, ally.will + 15);
-        const gained = ally.will - before;
+        const gained = Math.min(100, ally.will + 15) - ally.will;
+        ally.will += gained;
         if (gained > 0) spawnFloatText(ally.col, ally.row, `🥁鼓舞 +${gained}氣`, '#8ce973');
       }
-    }
-    if (allies.length > 0) {
-      addLog(`<span class="${d.faction==='player'?'c-green':'c-red'}">🥁【鼓樂齊鳴】(${d.col},${d.row}) 鼓樂台振奮周邊 ${allies.length} 支部隊，恢復氣力 +15！</span>`);
     }
   }
 }
@@ -1337,46 +1676,31 @@ function triggerFireballExplosion(fireball, casterFaction) {
   fireball.hp = 0;
   const { col, row } = fireball;
   spawnFloatText(col, row, '💥火球連環爆!', '#ff5500');
-  addLog(`<span class="c-fire">💥【火球引爆】位於 (${col},${row}) 的火球陷阱轟然炸裂，烈焰吞噬周圍 7 格！</span>`);
+  addLog(`<span class="c-fire">💥【火球引爆】(${col},${row}) 火球陷阱轟然炸裂，烈焰吞噬周圍 7 格！</span>`);
 
   const blastZone = [{ col, row }, ...getNeighbors(col, row)];
   for (const h of blastZone) {
     state.fireHexes[`${h.col},${h.row}`] = 2;
     const victim = getUnitAt(h.col, h.row);
     if (victim) {
-      if (hasSkill(victim, '火神')) {
-        spawnFloatText(h.col, h.row, '火神免疫!', '#6ec6ff');
-      } else {
+      if (hasSkill(victim, '火神')) spawnFloatText(h.col, h.row, '火神免疫!', '#6ec6ff');
+      else {
         const dmg = 1800;
         victim.hp = Math.max(0, victim.hp - dmg);
         spawnFloatText(h.col, h.row, `火球炸傷 -${dmg}`, '#ff5500');
-        addLog(`<span class="c-fire">🔥 ${getUnitStats(victim).name}隊遭火球炸傷，兵力損失 ${dmg}！</span>`);
         if (victim.hp <= 0) {
           addLog(`<span class="c-gold">★ ${getUnitStats(victim).name}隊 在火海中全軍潰散！</span>`);
-          if (casterFaction === 'player') gainTP(25, `火球擊破${getUnitStats(victim).name}隊`);
+          gainTPForFaction(casterFaction, 25, `火球擊破${getUnitStats(victim).name}隊`);
         }
       }
     }
-    const city = getCityAt(h.col, h.row);
-    if (city) {
-      city.hp = Math.max(0, city.hp - 600);
-      spawnFloatText(h.col, h.row, '城防受損 -600', '#ff7733');
-    }
     const otherBld = getBuildingAt(h.col, h.row);
     if (otherBld && otherBld.hp > 0) {
-      if (otherBld.type === 'fireball') {
-        addLog(`<span class="c-fire">⚡【連環引爆】衝擊波引燃了相鄰的火球！</span>`);
-        triggerFireballExplosion(otherBld, casterFaction);
-      } else {
-        otherBld.hp = Math.max(0, otherBld.hp - 800);
-        spawnFloatText(h.col, h.row, '建築燒毀 -800', '#ff7733');
-      }
+      if (otherBld.type === 'fireball') triggerFireballExplosion(otherBld, casterFaction);
+      else otherBld.hp = Math.max(0, otherBld.hp - 800);
     }
     const chainShip = getFireShipAt(h.col, h.row);
-    if (chainShip && chainShip.hp > 0) {
-      addLog(`<span class="c-fire">⚡【水陸連爆】火球烈焰點燃了河道的火船！</span>`);
-      triggerFireShipExplosion(chainShip, casterFaction);
-    }
+    if (chainShip && chainShip.hp > 0) triggerFireShipExplosion(chainShip, casterFaction);
   }
   state.buildings = state.buildings.filter(b => b.hp > 0);
   state.fireShips = state.fireShips.filter(f => f.hp > 0);
@@ -1388,64 +1712,46 @@ function triggerFireShipExplosion(fireShip, casterFaction) {
   fireShip.hp = 0;
   const { col, row } = fireShip;
   spawnFloatText(col, row, '💥火船大爆炸!', '#ff6600');
-  addLog(`<span class="c-fire">💥【火船引爆】位於 (${col},${row}) 的火船猛烈炸裂，烈焰席捲周圍水域！</span>`);
+  addLog(`<span class="c-fire">💥【火船引爆】(${col},${row}) 無人火船猛烈炸裂，烈焰席捲水域！</span>`);
 
   const blastZone = [{ col, row }, ...getNeighbors(col, row)];
   for (const h of blastZone) {
     state.fireHexes[`${h.col},${h.row}`] = 2;
     const victim = getUnitAt(h.col, h.row);
     if (victim) {
-      if (hasSkill(victim, '火神')) {
-        spawnFloatText(h.col, h.row, '火神免疫!', '#6ec6ff');
-      } else {
+      if (hasSkill(victim, '火神')) spawnFloatText(h.col, h.row, '火神免疫!', '#6ec6ff');
+      else {
         const dmg = 1950;
         victim.hp = Math.max(0, victim.hp - dmg);
         spawnFloatText(h.col, h.row, `火船炸傷 -${dmg}`, '#ff5500');
-        addLog(`<span class="c-fire">🔥 ${getUnitStats(victim).name}隊遭火船炸傷，兵力損失 ${dmg}！</span>`);
         if (victim.hp <= 0) {
           addLog(`<span class="c-gold">★ ${getUnitStats(victim).name}隊 在火海中全軍覆沒！</span>`);
-          if (casterFaction === 'player') gainTP(25, `火船擊破${getUnitStats(victim).name}隊`);
+          gainTPForFaction(casterFaction, 25, `火船擊破${getUnitStats(victim).name}隊`);
         }
       }
     }
     const bld = getBuildingAt(h.col, h.row);
     if (bld && bld.hp > 0) {
-      if (bld.type === 'fireball') {
-        addLog(`<span class="c-fire">⚡【水陸連爆】火船爆炸引燃了岸邊的火球！</span>`);
-        triggerFireballExplosion(bld, casterFaction);
-      } else {
-        bld.hp = Math.max(0, bld.hp - 1000);
-        spawnFloatText(h.col, h.row, '建築燒毀 -1000', '#ff7733');
-      }
+      if (bld.type === 'fireball') triggerFireballExplosion(bld, casterFaction);
+      else bld.hp = Math.max(0, bld.hp - 1000);
     }
     const chainShip = getFireShipAt(h.col, h.row);
-    if (chainShip && chainShip.hp > 0) {
-      addLog(`<span class="c-fire">⚡【連鎖反應】火勢點燃了相鄰的火船！</span>`);
-      triggerFireShipExplosion(chainShip, casterFaction);
-    }
+    if (chainShip && chainShip.hp > 0) triggerFireShipExplosion(chainShip, casterFaction);
   }
   state.fireShips = state.fireShips.filter(f => f.hp > 0);
   state.buildings = state.buildings.filter(b => b.hp > 0);
   checkVictory();
 }
 
-// ==================== 10. 互動式「武將單挑」小遊戲 ====================
+// ==================== 11. 互動式「武將單挑」與「軍師舌戰」 ====================
 let duelState = null;
-
 function startDuelMiniGame(attacker, defender) {
-  const aStats = getUnitStats(attacker);
-  const dStats = getUnitStats(defender);
-  duelState = {
-    attacker, defender,
-    round: 1, maxRounds: 5,
-    pName: aStats.name, pWar: aStats.war, pHp: 100, pSpirit: 30,
-    eName: dStats.name, eWar: dStats.war, eHp: 100, eSpirit: 30
-  };
+  const aStats = getUnitStats(attacker), dStats = getUnitStats(defender);
+  duelState = { attacker, defender, round: 1, maxRounds: 5, pName: aStats.name, pWar: aStats.war, pHp: 100, pSpirit: 30, eName: dStats.name, eWar: dStats.war, eHp: 100, eSpirit: 30 };
   document.getElementById('duel-log').innerHTML = `<div>⚔️ <b>${aStats.name}</b>（武力${aStats.war}）策馬出陣，向 <b>${dStats.name}</b>（武力${dStats.war}）發起單挑！</div>`;
   updateDuelUI();
   document.getElementById('duel-modal').style.display = 'flex';
 }
-
 function updateDuelUI() {
   const d = duelState;
   document.getElementById('duel-round').textContent = `第 ${d.round} / ${d.maxRounds} 回合`;
@@ -1457,115 +1763,64 @@ function updateDuelUI() {
   document.getElementById('duel-e-stat').textContent = `體力: ${Math.max(0, d.eHp)}/100 ｜ 鬥志: ${d.eSpirit}`;
   document.getElementById('btn-duel-ult').disabled = (d.pSpirit < 60);
 }
-
 function playDuelRound(pMove) {
-  const d = duelState;
-  if (!d) return;
+  const d = duelState; if (!d) return;
   const moves = ['heavy', 'counter', 'guard'];
   const eMove = (d.eSpirit >= 60 && Math.random() < 0.6) ? 'ult' : moves[Math.floor(Math.random() * 3)];
   const moveNames = { heavy:'猛攻', counter:'反擊', guard:'防禦', ult:'無雙必殺' };
-
-  let logLine = `【第${d.round}合】${d.pName}使出<b>[${moveNames[pMove]}]</b> vs ${d.eName}使出<b>[${moveNames[eMove]}]</b> → `;
+  let logLine = `【第${d.round}合】${d.pName}<b>[${moveNames[pMove]}]</b> vs ${d.eName}<b>[${moveNames[eMove]}]</b> → `;
   const warDiff = (d.pWar - d.eWar) * 0.4;
 
-  if (pMove === 'ult') {
-    d.pSpirit -= 60;
-    const dmg = Math.max(25, Math.round(38 + warDiff));
-    d.eHp -= dmg;
-    logLine += `<span class="c-gold">無雙亂舞爆發！重創敵將 ${dmg} 體力！</span>`;
-  } else if (eMove === 'ult') {
-    d.eSpirit -= 60;
-    const dmg = Math.max(25, Math.round(38 - warDiff));
-    d.pHp -= dmg;
-    logLine += `<span class="c-red">敵將釋放必殺技！我方受創 ${dmg} 體力！</span>`;
-  } else if (pMove === eMove) {
+  if (pMove === 'ult') { d.pSpirit -= 60; const dmg = Math.max(25, Math.round(38 + warDiff)); d.eHp -= dmg; logLine += `<span class="c-gold">無雙必殺重創 ${dmg}！</span>`; }
+  else if (eMove === 'ult') { d.eSpirit -= 60; const dmg = Math.max(25, Math.round(38 - warDiff)); d.pHp -= dmg; logLine += `<span class="c-red">遭敵將必殺重創 ${dmg}！</span>`; }
+  else if (pMove === eMove) {
     if (pMove === 'guard') { d.pSpirit += 35; d.eSpirit += 35; logLine += `雙方謹慎對峙，各自積蓄鬥志！`; }
-    else { d.pHp -= 10; d.eHp -= 10; d.pSpirit += 15; d.eSpirit += 15; logLine += `兵器交擊平分秋色，各損 10 體力！`; }
-  } else if (
-    (pMove === 'heavy' && eMove === 'guard') ||
-    (pMove === 'counter' && eMove === 'heavy') ||
-    (pMove === 'guard' && eMove === 'counter')
-  ) {
-    if (pMove === 'guard') {
-      d.pSpirit += 40;
-      logLine += `<span class="c-blue">完美防禦化解攻勢，鬥志大幅上升 +40！</span>`;
-    } else {
-      const dmg = Math.max(18, Math.round(26 + warDiff));
-      d.eHp -= dmg; d.pSpirit += 25;
-      logLine += `<span class="c-blue">招式克制！斬傷敵將 ${dmg} 體力！</span>`;
-    }
+    else { d.pHp -= 10; d.eHp -= 10; d.pSpirit += 15; d.eSpirit += 15; logLine += `兵器交擊各損 10 體力！`; }
+  } else if ((pMove === 'heavy' && eMove === 'guard') || (pMove === 'counter' && eMove === 'heavy') || (pMove === 'guard' && eMove === 'counter')) {
+    if (pMove === 'guard') { d.pSpirit += 40; logLine += `<span class="c-blue">完美防禦，鬥志 +40！</span>`; }
+    else { const dmg = Math.max(18, Math.round(26 + warDiff)); d.eHp -= dmg; d.pSpirit += 25; logLine += `<span class="c-blue">招式克制！斬傷 ${dmg}！</span>`; }
   } else {
-    if (eMove === 'guard') {
-      d.eSpirit += 40;
-      logLine += `<span class="c-red">攻勢被敵將看穿防禦！</span>`;
-    } else {
-      const dmg = Math.max(18, Math.round(26 - warDiff));
-      d.pHp -= dmg; d.eSpirit += 25;
-      logLine += `<span class="c-red">招式遭克制！受創 ${dmg} 體力！</span>`;
-    }
+    if (eMove === 'guard') { d.eSpirit += 40; logLine += `<span class="c-red">攻勢被敵將看穿！</span>`; }
+    else { const dmg = Math.max(18, Math.round(26 - warDiff)); d.pHp -= dmg; d.eSpirit += 25; logLine += `<span class="c-red">招式遭克制受創 ${dmg}！</span>`; }
   }
 
   const logBox = document.getElementById('duel-log');
-  logBox.innerHTML += `<div>${logLine}</div>`;
-  logBox.scrollTop = logBox.scrollHeight;
-
+  logBox.innerHTML += `<div>${logLine}</div>`; logBox.scrollTop = logBox.scrollHeight;
   if (d.pHp <= 0 || d.eHp <= 0 || d.round >= d.maxRounds) setTimeout(finishDuelMiniGame, 700);
   else { d.round++; updateDuelUI(); }
 }
-
 function finishDuelMiniGame() {
-  const d = duelState;
-  closeModal('duel-modal');
+  const d = duelState; closeModal('duel-modal');
   if (d.pHp >= d.eHp) {
-    const troopDmg = 3200;
-    d.defender.hp = Math.max(0, d.defender.hp - troopDmg);
+    d.defender.hp = Math.max(0, d.defender.hp - 3200);
     d.defender.will = Math.max(0, d.defender.will - 30);
-    spawnFloatText(d.defender.col, d.defender.row, `單挑大勝 -${troopDmg}!`, '#ffd56b');
-    addLog(`<span class="c-gold">⚔️【單挑勝利】${d.pName}擊敗${d.eName}！敵軍士氣崩潰，折損 ${troopDmg} 兵力！</span>`);
-    gainTP(25, '單挑獲勝');
-    if (d.defender.hp <= 0) addLog(`<span class="c-gold">★ ${d.eName}隊 潰散！</span>`);
+    spawnFloatText(d.defender.col, d.defender.row, `單挑大勝 -3200!`, '#ffd56b');
+    addLog(`<span class="c-gold">⚔️【單挑勝利】${d.pName}擊敗${d.eName}，敵軍折損 3,200 兵力！</span>`);
+    gainTPForFaction(d.attacker.faction, 25, '單挑獲勝');
   } else {
-    const troopDmg = 2400;
-    d.attacker.hp = Math.max(0, d.attacker.hp - troopDmg);
-    d.attacker.will = Math.max(0, d.attacker.will - 30);
-    spawnFloatText(d.attacker.col, d.attacker.row, `單挑失利 -${troopDmg}`, '#ff6b6b');
-    addLog(`<span class="c-red">⚔️【單挑敗北】${d.pName}不敵${d.eName}，我軍損失 ${troopDmg} 兵力！</span>`);
+    d.attacker.hp = Math.max(0, d.attacker.hp - 2400);
+    spawnFloatText(d.attacker.col, d.attacker.row, `單挑失利 -2400`, '#ff6b6b');
+    addLog(`<span class="c-red">⚔️【單挑敗北】${d.pName}不敵${d.eName}，損失 2,400 兵力！</span>`);
   }
-  finishUnitAction(d.attacker);
-  checkVictory();
+  finishUnitAction(d.attacker); checkVictory();
 }
 
-// ==================== 11. 互動式「軍師舌戰」小遊戲 ====================
 let debateState = null;
 const DEBATE_CARDS = [
-  { id:'logic',   name:'道理', desc:'剋[情義]' },
-  { id:'emotion', name:'情義', desc:'剋[時事]' },
-  { id:'affairs', name:'時事', desc:'剋[道理]' },
-  { id:'shout',   name:'大喝', desc:'震懾敵心' },
-  { id:'sophist', name:'詭辯', desc:'智力壓制' }
+  { id:'logic', name:'道理', desc:'剋[情義]' }, { id:'emotion', name:'情義', desc:'剋[時事]' },
+  { id:'affairs', name:'時事', desc:'剋[道理]' }, { id:'shout', name:'大喝', desc:'震懾敵心' }, { id:'sophist', name:'詭辯', desc:'智力壓制' }
 ];
-
 function startDebateMiniGame(attacker, defender) {
-  const aStats = getUnitStats(attacker);
-  const dStats = getUnitStats(defender);
-  debateState = {
-    attacker, defender,
-    round: 1, maxRounds: 5,
-    pName: aStats.name, pInt: aStats.int, pHp: 100,
-    eName: dStats.name, eInt: dStats.int, eHp: 100,
-    hand: []
-  };
+  const aStats = getUnitStats(attacker), dStats = getUnitStats(defender);
+  debateState = { attacker, defender, round: 1, maxRounds: 5, pName: aStats.name, pInt: aStats.int, pHp: 100, eName: dStats.name, eInt: dStats.int, eHp: 100, hand: [] };
   drawDebateHand();
-  document.getElementById('debate-log').innerHTML = `<div>💬 <b>${aStats.name}</b>（智力${aStats.int}）陣前喊話，與 <b>${dStats.name}</b>（智力${dStats.int}）展開舌戰！</div>`;
-  updateDebateUI();
-  document.getElementById('debate-modal').style.display = 'flex';
+  document.getElementById('debate-log').innerHTML = `<div>💬 <b>${aStats.name}</b>（智${aStats.int}）與 <b>${dStats.name}</b>（智${dStats.int}）展開舌戰！</div>`;
+  updateDebateUI(); document.getElementById('debate-modal').style.display = 'flex';
 }
-
 function drawDebateHand() {
   debateState.hand = [];
   for (let i = 0; i < 3; i++) debateState.hand.push(DEBATE_CARDS[Math.floor(Math.random() * DEBATE_CARDS.length)]);
 }
-
 function updateDebateUI() {
   const db = debateState;
   document.getElementById('debate-round').textContent = `第 ${db.round} / ${db.maxRounds} 回合`;
@@ -1575,69 +1830,39 @@ function updateDebateUI() {
   document.getElementById('debate-e-hpbar').style.width = `${Math.max(0, db.eHp)}%`;
   document.getElementById('debate-p-stat').textContent = `心理耐久: ${Math.max(0, db.pHp)}/100`;
   document.getElementById('debate-e-stat').textContent = `心理耐久: ${Math.max(0, db.eHp)}/100`;
-
-  const handDiv = document.getElementById('debate-hand');
-  handDiv.innerHTML = '';
+  const handDiv = document.getElementById('debate-hand'); handDiv.innerHTML = '';
   db.hand.forEach((card, idx) => {
-    const btn = document.createElement('button');
-    btn.className = 'action-card';
+    const btn = document.createElement('button'); btn.className = 'action-card';
     btn.innerHTML = `📜 ${card.name}<span class="card-sub">${card.desc}</span>`;
-    btn.onclick = () => playDebateRound(idx);
-    handDiv.appendChild(btn);
+    btn.onclick = () => playDebateRound(idx); handDiv.appendChild(btn);
   });
 }
-
 function playDebateRound(cardIdx) {
-  const db = debateState;
-  const pCard = db.hand[cardIdx];
-  const eCard = DEBATE_CARDS[Math.floor(Math.random() * DEBATE_CARDS.length)];
+  const db = debateState, pCard = db.hand[cardIdx], eCard = DEBATE_CARDS[Math.floor(Math.random() * DEBATE_CARDS.length)];
   const intDiff = (db.pInt - db.eInt) * 0.45;
-  let logLine = `【第${db.round}合】${db.pName}打出<b>[${pCard.name}]</b> vs ${db.eName}打出<b>[${eCard.name}]</b> → `;
-
-  if (pCard.id === 'shout') {
-    const dmg = Math.max(18, Math.round(24 + intDiff * 0.5));
-    db.eHp -= dmg; logLine += `<span class="c-gold">一聲大喝震懾全場！對手心理動搖 -${dmg}！</span>`;
-  } else if (eCard.id === 'shout') {
-    const dmg = Math.max(18, Math.round(24 - intDiff * 0.5));
-    db.pHp -= dmg; logLine += `<span class="c-red">遭對手大喝打斷論點！心理受創 -${dmg}！</span>`;
-  } else if (pCard.id === 'sophist') {
-    const dmg = Math.max(15, Math.round(25 + intDiff));
-    db.eHp -= dmg; logLine += `<span class="c-blue">妙語詭辯無懈可擊！重創對手 -${dmg}！</span>`;
-  } else if (
-    (pCard.id === 'logic' && eCard.id === 'emotion') ||
-    (pCard.id === 'emotion' && eCard.id === 'affairs') ||
-    (pCard.id === 'affairs' && eCard.id === 'logic')
-  ) {
-    const dmg = Math.max(20, Math.round(28 + intDiff));
-    db.eHp -= dmg; logLine += `<span class="c-blue">論點完美反駁！對手詞窮受創 -${dmg}！</span>`;
-  } else if (pCard.id === eCard.id) {
-    db.pHp -= 8; db.eHp -= 8; logLine += `雙方引經據典針鋒相對，各損 8 心理耐久！`;
-  } else {
-    const dmg = Math.max(18, Math.round(26 - intDiff));
-    db.pHp -= dmg; logLine += `<span class="c-red">論點遭對手駁倒！心理受創 -${dmg}！</span>`;
-  }
-
+  let logLine = `【第${db.round}合】${db.pName}<b>[${pCard.name}]</b> vs ${db.eName}<b>[${eCard.name}]</b> → `;
+  if (pCard.id === 'shout') { const dmg = Math.max(18, Math.round(24 + intDiff * 0.5)); db.eHp -= dmg; logLine += `<span class="c-gold">大喝震懾 -${dmg}！</span>`; }
+  else if (eCard.id === 'shout') { const dmg = Math.max(18, Math.round(24 - intDiff * 0.5)); db.pHp -= dmg; logLine += `<span class="c-red">遭大喝打斷 -${dmg}！</span>`; }
+  else if (pCard.id === 'sophist') { const dmg = Math.max(15, Math.round(25 + intDiff)); db.eHp -= dmg; logLine += `<span class="c-blue">妙語詭辯 -${dmg}！</span>`; }
+  else if ((pCard.id === 'logic' && eCard.id === 'emotion') || (pCard.id === 'emotion' && eCard.id === 'affairs') || (pCard.id === 'affairs' && eCard.id === 'logic')) {
+    const dmg = Math.max(20, Math.round(28 + intDiff)); db.eHp -= dmg; logLine += `<span class="c-blue">論點反駁 -${dmg}！</span>`;
+  } else if (pCard.id === eCard.id) { db.pHp -= 8; db.eHp -= 8; logLine += `針鋒相對各損 8！`; }
+  else { const dmg = Math.max(18, Math.round(26 - intDiff)); db.pHp -= dmg; logLine += `<span class="c-red">論點遭駁倒 -${dmg}！</span>`; }
   const logBox = document.getElementById('debate-log');
-  logBox.innerHTML += `<div>${logLine}</div>`;
-  logBox.scrollTop = logBox.scrollHeight;
-
+  logBox.innerHTML += `<div>${logLine}</div>`; logBox.scrollTop = logBox.scrollHeight;
   if (db.pHp <= 0 || db.eHp <= 0 || db.round >= db.maxRounds) setTimeout(finishDebateMiniGame, 700);
   else { db.round++; drawDebateHand(); updateDebateUI(); }
 }
-
 function finishDebateMiniGame() {
-  const db = debateState;
-  closeModal('debate-modal');
+  const db = debateState; closeModal('debate-modal');
   if (db.pHp >= db.eHp) {
-    db.defender.stun = 2;
-    db.defender.will = Math.max(0, db.defender.will - 35);
+    db.defender.stun = 2; db.defender.will = Math.max(0, db.defender.will - 35);
     spawnFloatText(db.defender.col, db.defender.row, '舌戰大勝・混亂2旬!', '#ff85ff');
-    addLog(`<span class="c-gold">💬【舌戰大勝】${db.pName}辯倒${db.eName}！敵軍全軍動搖陷入【混亂】2回合！</span>`);
-    gainTP(20, '舌戰獲勝');
+    addLog(`<span class="c-gold">💬【舌戰大勝】${db.pName}辯倒${db.eName}，敵軍陷入【混亂】2回合！</span>`);
+    gainTPForFaction(db.attacker.faction, 20, '舌戰獲勝');
   } else {
     db.attacker.will = Math.max(0, db.attacker.will - 25);
-    spawnFloatText(db.attacker.col, db.attacker.row, '舌戰落敗・氣力大減', '#aaaaaa');
-    addLog(`<span class="c-red">💬【舌戰落敗】${db.pName}詞窮理屈，我軍氣力下降！</span>`);
+    addLog(`<span class="c-red">💬【舌戰落敗】${db.pName}詞窮理屈，氣力大減！</span>`);
   }
   finishUnitAction(db.attacker);
 }
@@ -1654,32 +1879,31 @@ function executeActionOnTarget(col, row) {
       const nowWater = isOnWater(u);
       if (!wasWater && nowWater) addLog(`<span class="c-water">⛵ ${getUnitStats(u).name}隊下水乘船，切換為水軍戰船！</span>`);
       else addLog(`<span class="c-blue">${getUnitStats(u).name}隊</span> 移動至 (${col},${row})`);
+      checkPortCapture(u);
       setMode(null);
       updateSidebar();
     }
     return;
   }
 
-  // 修築軍事建築／埋設火球
+  // 修築軍事建築／埋設火球（停戰期亦可建造卡位）
   if (state.mode && state.mode.startsWith('build_')) {
     const bType = state.mode.replace('build_', '');
     const bInfo = BUILDINGS_INFO[bType];
     if (state.targetHexes.some(h => h.col === col && h.row === row) && isHexEmptyForBuild(col, row) && u.will >= 15) {
       u.will -= 15;
-      state.buildings.push({
-        id: 'bld_' + Date.now(),
-        type: bType,
-        faction: u.faction,
-        col, row,
-        hp: bInfo.maxHp,
-        maxHp: bInfo.maxHp
-      });
-      const actWord = bType === 'fireball' ? '埋設了' : '修築了';
+      state.buildings.push({ id: 'bld_' + Date.now(), type: bType, faction: u.faction, col, row, hp: bInfo.maxHp, maxHp: bInfo.maxHp });
       spawnFloatText(col, row, `${bInfo.icon}${bInfo.name}完成!`, bType === 'fireball' ? '#ff944d' : '#8ce973');
-      addLog(`<span class="c-green">${bInfo.icon}【軍事建設】${getUnitStats(u).name}隊在 (${col},${row}) ${actWord}【${bInfo.name}】！</span>`);
-      if (u.faction === 'player') gainTP(15, `${bType === 'fireball' ? '埋設' : '修築'}【${bInfo.name}】`);
+      addLog(`<span class="c-green">${bInfo.icon}【軍事建設】${getUnitStats(u).name}隊在 (${col},${row}) 建造了【${bInfo.name}】！</span>`);
+      gainTPForFaction(u.faction, 15, `建造【${bInfo.name}】`);
       finishUnitAction(u);
     }
+    return;
+  }
+
+  // 停戰期間禁止對敵軍發動攻擊與計略
+  if (state.truceTurns > 0) {
+    alert(`⏳ 目前尚在停戰協定期間（剩餘 ${state.truceTurns} 回合），雙方僅能行軍卡位、搶占港口與建造工事！`);
     return;
   }
 
@@ -1689,100 +1913,64 @@ function executeActionOnTarget(col, row) {
   const targetBuilding = getBuildingAt(col, row);
   const uStats = getUnitStats(u);
 
-  // 普通攻擊
   if (state.mode === 'attack') {
-    if (targetFireShip) {
-      triggerFireShipExplosion(targetFireShip, u.faction);
-      finishUnitAction(u);
-    } else if (targetBuilding && targetBuilding.type === 'fireball') {
-      triggerFireballExplosion(targetBuilding, u.faction);
-      if (u.faction === 'player') gainTP(10, '普攻引爆火球');
-      finishUnitAction(u);
-    } else if (targetUnit && targetUnit.faction !== u.faction) {
-      dealCombatDamage(u, targetUnit, 1.0, '普通攻擊');
-      finishUnitAction(u);
-    } else if (targetBuilding && targetBuilding.faction !== u.faction) {
-      dealBuildingDamage(u, targetBuilding, 1.0, '普通攻擊');
-      finishUnitAction(u);
-    } else if (targetCity && targetCity.faction !== u.faction) {
-      dealCityDamage(u, targetCity, 1.0, '攻城攻擊');
-      finishUnitAction(u);
-    }
+    if (targetFireShip) { triggerFireShipExplosion(targetFireShip, u.faction); finishUnitAction(u); }
+    else if (targetBuilding && targetBuilding.type === 'fireball') { triggerFireballExplosion(targetBuilding, u.faction); finishUnitAction(u); }
+    else if (targetUnit && targetUnit.faction !== u.faction) { dealCombatDamage(u, targetUnit, 1.0, '普通攻擊'); finishUnitAction(u); }
+    else if (targetBuilding && targetBuilding.faction !== u.faction) { dealBuildingDamage(u, targetBuilding, 1.0, '普通攻擊'); finishUnitAction(u); }
+    else if (targetCity && targetCity.faction !== u.faction) { dealCityDamage(u, targetCity, 1.0, '攻城攻擊', false); finishUnitAction(u); }
     return;
   }
 
-  // 投放火船
   if (state.mode === 'fireship') {
     if (MAP_LAYOUT[row][col] === 3 && !targetUnit && !targetFireShip && u.will >= 20) {
       u.will -= 20;
       state.fireShips.push({ id:'fs_' + Date.now(), faction: u.faction, col, row, hp: 500 });
       spawnFloatText(col, row, '⚓投放火船!', '#4deeea');
-      addLog(`<span class="c-water">⚓【水戰佈陣】${uStats.name}隊在 (${col},${row}) 水域投放了一艘無人火船！</span>`);
-      if (u.faction === 'player') gainTP(10, '佈置火船');
+      addLog(`<span class="c-water">⚓【水戰佈陣】${uStats.name}隊在 (${col},${row}) 水域投放無人火船！</span>`);
+      gainTPForFaction(u.faction, 10, '佈置火船');
       finishUnitAction(u);
     }
     return;
   }
 
-  // 引爆火船
   if (state.mode === 'detonate') {
-    if (targetFireShip) {
-      triggerFireShipExplosion(targetFireShip, u.faction);
-      finishUnitAction(u);
-    }
+    if (targetFireShip) { triggerFireShipExplosion(targetFireShip, u.faction); finishUnitAction(u); }
     return;
   }
 
-  // 武將單挑
   if (state.mode === 'duel') {
     if (targetUnit && targetUnit.faction !== u.faction && u.will >= 15) {
-      u.will -= 15;
-      setMode(null);
-      startDuelMiniGame(u, targetUnit);
+      u.will -= 15; setMode(null); startDuelMiniGame(u, targetUnit);
     }
     return;
   }
 
-  // 軍師舌戰
   if (state.mode === 'debate') {
     if (targetUnit && targetUnit.faction !== u.faction && u.will >= 15) {
-      u.will -= 15;
-      setMode(null);
-      startDebateMiniGame(u, targetUnit);
+      u.will -= 15; setMode(null); startDebateMiniGame(u, targetUnit);
     }
     return;
   }
 
-  // 兵種戰法（含槍兵突出擊退、戟兵熊手拉扯、騎兵突破穿刺、井闌火矢攻城）
+  // 兵種戰法
   if (state.mode === 'tactic') {
     if (u.will < 15) return;
     u.will -= 15;
     const tName = uStats.troopInfo.tacticName;
 
     if (u.troop === 'siege' && targetCity && targetCity.faction !== u.faction) {
-      dealCityDamage(u, targetCity, 3.0, `戰法【${tName}】`);
-      if (u.faction === 'player') gainTP(15, '施放衝車攻城戰法');
-    } else if (u.troop === 'siege' && targetBuilding) {
-      if (targetBuilding.type === 'fireball') triggerFireballExplosion(targetBuilding, u.faction);
-      else if (targetBuilding.faction !== u.faction) dealBuildingDamage(u, targetBuilding, 2.8, `戰法【${tName}】`);
-      if (u.faction === 'player') gainTP(15, '施放衝車戰法');
+      dealCityDamage(u, targetCity, 3.0, `戰法【${tName}】`, false);
+      gainTPForFaction(u.faction, 15, '施放衝車攻城戰法');
     } else if (u.troop === 'jinglan') {
-      // 井闌：高台火矢齊射（攻城＋點燃目標格火海）
       if (targetCity && targetCity.faction !== u.faction) {
-        dealCityDamage(u, targetCity, 2.4, `戰法【${tName}】`);
+        dealCityDamage(u, targetCity, 2.4, `戰法【${tName}】`, false);
         state.fireHexes[`${col},${row}`] = 2;
-        if (u.faction === 'player') gainTP(15, '井闌火矢攻城');
-      } else if (targetBuilding) {
-        if (targetBuilding.type === 'fireball') triggerFireballExplosion(targetBuilding, u.faction);
-        else if (targetBuilding.faction !== u.faction) dealBuildingDamage(u, targetBuilding, 2.2, `戰法【${tName}】`);
-        state.fireHexes[`${col},${row}`] = 2;
-        if (u.faction === 'player') gainTP(15, '井闌火箭焚毀建築');
-      } else if (targetFireShip) {
-        triggerFireShipExplosion(targetFireShip, u.faction);
+        gainTPForFaction(u.faction, 15, '井闌火矢攻城');
       } else if (targetUnit && targetUnit.faction !== u.faction) {
         dealCombatDamage(u, targetUnit, 1.25, `戰法【${tName}】`, true);
         state.fireHexes[`${col},${row}`] = 2;
-        if (u.faction === 'player') gainTP(15, '井闌火矢齊射');
+        gainTPForFaction(u.faction, 15, '井闌火矢齊射');
       }
     } else if (u.troop === 'bow') {
       const area = [{ col, row }, ...getNeighbors(col, row)];
@@ -1803,60 +1991,54 @@ function executeActionOnTarget(col, row) {
           if (eu.faction !== u.faction) hitCount++;
         }
       }
-      if (u.faction === 'player') gainTP(Math.max(10, hitCount * 10), `亂射命中 ${hitCount} 支部隊`);
+      gainTPForFaction(u.faction, Math.max(10, hitCount * 10), `亂射命中 ${hitCount} 支部隊`);
     } else if (targetBuilding) {
       if (targetBuilding.type === 'fireball') triggerFireballExplosion(targetBuilding, u.faction);
       else if (targetBuilding.faction !== u.faction) dealBuildingDamage(u, targetBuilding, 1.3, `戰法【${tName}】`);
-      if (u.faction === 'player') gainTP(15, `施放戰法【${tName}】`);
+      gainTPForFaction(u.faction, 15, `施放戰法【${tName}】`);
     } else if (uStats.onWater && targetUnit && targetUnit.faction !== u.faction) {
       dealCombatDamage(u, targetUnit, 1.35, `水戰【${tName}】`);
       if (targetUnit.hp > 0 && !hasSkill(targetUnit, '洞察') && Math.random() < 0.6) {
         targetUnit.stun = 1;
         spawnFloatText(targetUnit.col, targetUnit.row, '水戰衝撞混亂!', '#4deeea');
       }
-      if (u.faction === 'player') gainTP(15, '施放水軍戰法');
+      gainTPForFaction(u.faction, 15, '施放水軍戰法');
     } else if (u.troop === 'halberd' && targetUnit && targetUnit.faction !== u.faction) {
-      // 戟兵戰法【熊手】：造成傷害並將敵軍拉向我方陣前／火球陷阱
-      const forceCrit = hasSkill(u, '鬥神');
-      dealCombatDamage(u, targetUnit, 1.2, `戰法【${tName}】`, forceCrit);
-      if (targetUnit.hp > 0) {
-        applyForcedDisplacement(u, targetUnit, 'pull');
-      }
-      if (u.faction === 'player') gainTP(15, '施放戟兵【熊手】拉扯');
+      dealCombatDamage(u, targetUnit, 1.2, `戰法【${tName}】`, hasSkill(u, '鬥神'));
+      if (targetUnit.hp > 0) applyForcedDisplacement(u, targetUnit, 'pull');
+      gainTPForFaction(u.faction, 15, '施放戟兵【熊手】拉扯');
     } else if (u.troop === 'spear' && targetUnit && targetUnit.faction !== u.faction) {
-      // 槍兵戰法【突出】：造成傷害並將敵軍向後擊退 1 格（撞入火球直接引爆）
-      const forceCrit = hasSkill(u, '鬥神');
-      dealCombatDamage(u, targetUnit, 1.25, `戰法【${tName}】`, forceCrit);
-      if (targetUnit.hp > 0) {
-        applyForcedDisplacement(u, targetUnit, 'push');
-      }
-      if (u.faction === 'player') gainTP(15, '施放槍兵【突出】擊退');
+      dealCombatDamage(u, targetUnit, 1.25, `戰法【${tName}】`, hasSkill(u, '鬥神'));
+      if (targetUnit.hp > 0) applyForcedDisplacement(u, targetUnit, 'push');
+      gainTPForFaction(u.faction, 15, '施放槍兵【突出】擊退');
     } else if (u.troop === 'cavalry' && targetUnit && targetUnit.faction !== u.faction) {
-      // 騎兵戰法【突破】：1.5倍高爆發並衝破敵方所在方格穿刺至身後
       dealCombatDamage(u, targetUnit, 1.5, `戰法【${tName}】`, true);
       applyCavalryBreakthrough(u, targetUnit);
-      if (u.faction === 'player') gainTP(15, '施放騎兵【突破】穿刺');
+      gainTPForFaction(u.faction, 15, '施放騎兵【突破】穿刺');
     } else if (targetUnit && targetUnit.faction !== u.faction) {
       dealCombatDamage(u, targetUnit, 1.3, `戰法【${tName}】`);
-      if (u.faction === 'player') gainTP(15, `施放戰法【${tName}】`);
+      gainTPForFaction(u.faction, 15, `施放戰法【${tName}】`);
     }
     finishUnitAction(u);
     return;
   }
 
-  // 火計
+  // 火計（支援【鬼謀】3格遠距火燒城池）
   if (state.mode === 'fire') {
     if (u.will < 15) return;
     u.will -= 15;
     if (targetFireShip) {
       triggerFireShipExplosion(targetFireShip, u.faction);
-      if (u.faction === 'player') gainTP(15, '火計引爆火船');
+      gainTPForFaction(u.faction, 15, '火計引爆火船');
     } else if (targetBuilding && targetBuilding.type === 'fireball') {
       triggerFireballExplosion(targetBuilding, u.faction);
-      if (u.faction === 'player') gainTP(15, '火計引爆火球');
+      gainTPForFaction(u.faction, 15, '火計引爆火球');
+    } else if (targetCity && targetCity.faction !== u.faction) {
+      igniteCityHex(targetCity, u);
+      gainTPForFaction(u.faction, 15, '火計焚城');
     } else if (checkStratagemSuccess(u, targetUnit)) {
       igniteHex(col, row, u);
-      if (u.faction === 'player') gainTP(10, '火計成功');
+      gainTPForFaction(u.faction, 10, '火計成功');
     } else {
       spawnFloatText(col, row, '計略識破!', '#aaaaaa');
     }
@@ -1872,8 +2054,8 @@ function executeActionOnTarget(col, row) {
     if (checkStratagemSuccess(u, targetUnit)) {
       targetUnit.stun = 1;
       spawnFloatText(targetUnit.col, targetUnit.row, '混亂成功!', '#ff77ff');
-      addLog(`<span class="c-gold">【計略成功】${uStats.name}隊使 ${tStats.name}隊（智力${tStats.int}）陷入混亂！</span>`);
-      if (u.faction === 'player') gainTP(10, '混亂計略成功');
+      addLog(`<span class="c-gold">【計略成功】${uStats.name}隊使 ${tStats.name}隊陷入混亂！</span>`);
+      gainTPForFaction(u.faction, 10, '混亂計略成功');
     } else {
       spawnFloatText(targetUnit.col, targetUnit.row, '看破!', '#aaaaaa');
     }
@@ -1891,25 +2073,43 @@ function executeActionOnTarget(col, row) {
       targetUnit.stun = 1;
       spawnFloatText(targetUnit.col, targetUnit.row, `伏兵 -${dmg} & 混亂!`, '#ff944d');
       checkUnitDefeated(u, targetUnit);
-      if (u.faction === 'player') gainTP(15, '伏兵奇襲成功');
+      gainTPForFaction(u.faction, 15, '伏兵奇襲成功');
     }
     finishUnitAction(u);
   }
 }
 
-// ==================== 13. 傷害計算與 AI 邏輯 ====================
+// ==================== 13. 傷害計算、鬼謀焚城、威風減氣與輔佐連攜 ====================
 function checkStratagemSuccess(caster, target) {
   const cStats = getUnitStats(caster);
   if (!target) return true;
   const tStats = getUnitStats(target);
   if (tStats.skills.includes('洞察')) return false;
   if (cStats.skills.includes('神算')) return true;
-  // 官網還原：擁有「火神」之周瑜對智力不足的部隊施放火計必然成功
   if (cStats.skills.includes('火神') && state.mode === 'fire' && cStats.int > tStats.int) return true;
   if (cStats.skills.includes('虛實') && cStats.int > tStats.int) return true;
   let rate = 0.55 + (cStats.int - tStats.int) * 0.015;
   if (cStats.skills.includes('反計')) rate += 0.2;
   return Math.random() < Math.max(0.15, Math.min(0.95, rate));
+}
+
+function igniteCityHex(city, caster) {
+  state.fireHexes[`${city.col},${city.row}`] = 2;
+  const cStats = getUnitStats(caster);
+  const isWaterFire = isOnWater(caster);
+  const mult = (cStats.skills.includes('火神') || cStats.skills.includes('鬼謀')) ? 1.8 : 1.0;
+
+  if (isWaterFire && city.waterProof) {
+    spawnFloatText(city.col, city.row, '🛡️不破水城免疫水上火攻!', '#4deeea');
+    addLog(`<span class="c-water">🛡️【不破水城】${city.name}免疫水上破城火攻，城防絲毫無損！</span>`);
+    return;
+  }
+
+  const dmg = Math.floor((650 + cStats.int * 8) * mult);
+  city.hp = Math.max(0, city.hp - dmg);
+  spawnFloatText(city.col, city.row, `${isWaterFire?'🌊水上火攻':'🔥火燒城池'} -${dmg}`, '#ff7733');
+  addLog(`<span class="c-fire">🔥【火攻破城】${cStats.name}隊對【${city.name}】發動火攻，城池耐久減少 ${dmg}！</span>`);
+  checkCityConquered(city, caster.faction);
 }
 
 function igniteHex(col, row, caster) {
@@ -1918,9 +2118,8 @@ function igniteHex(col, row, caster) {
   const mult = cStats.skills.includes('火神') ? 2.0 : 1.0;
   const eu = getUnitAt(col, row);
   if (eu) {
-    if (hasSkill(eu, '火神')) {
-      spawnFloatText(col, row, '火神免疫!', '#6ec6ff');
-    } else {
+    if (hasSkill(eu, '火神')) spawnFloatText(col, row, '火神免疫!', '#6ec6ff');
+    else {
       const dmg = Math.floor((600 + cStats.int * 10) * mult);
       eu.hp = Math.max(0, eu.hp - dmg);
       spawnFloatText(col, row, `火計 -${dmg}`, '#ff7733');
@@ -1930,21 +2129,15 @@ function igniteHex(col, row, caster) {
   }
   const bld = getBuildingAt(col, row);
   if (bld && bld.hp > 0) {
-    if (bld.type === 'fireball') {
-      triggerFireballExplosion(bld, caster.faction);
-    } else {
-      const bdmg = Math.floor(650 * mult);
-      bld.hp = Math.max(0, bld.hp - bdmg);
-      spawnFloatText(col, row, `火燒建築 -${bdmg}`, '#ff7733');
-      if (bld.hp <= 0) {
-        addLog(`<span class="c-fire">🔥 軍事建築【${BUILDINGS_INFO[bld.type].name}】被大火燒毀！</span>`);
-        state.buildings = state.buildings.filter(b => b.hp > 0);
-      }
+    if (bld.type === 'fireball') triggerFireballExplosion(bld, caster.faction);
+    else {
+      bld.hp = Math.max(0, bld.hp - Math.floor(650 * mult));
+      if (bld.hp <= 0) state.buildings = state.buildings.filter(b => b.hp > 0);
     }
   }
 }
 
-function dealCombatDamage(attacker, defender, mult, label, forceCrit = false) {
+function dealCombatDamage(attacker, defender, mult, label, forceCrit = false, isAssist = false) {
   const aStats = getUnitStats(attacker);
   const dStats = getUnitStats(defender);
   let crit = (forceCrit || (aStats.skills.includes('神將') && aStats.war > dStats.war) || Math.random() < 0.15) ? 1.45 : 1.0;
@@ -1953,29 +2146,39 @@ function dealCombatDamage(attacker, defender, mult, label, forceCrit = false) {
 
   let raw = Math.max(250, (aStats.atk * 1.15 - dStats.def * 0.55) * mult * crit);
   let campTag = '';
-  if (hasCampProtection(defender)) {
-    raw *= 0.75;
-    campTag = ' [陣減傷]';
-  }
+  if (hasCampProtection(defender)) { raw *= 0.75; campTag = ' [陣減傷]'; }
   const dmg = Math.floor(raw * (0.92 + Math.random() * 0.16));
   defender.hp = Math.max(0, defender.hp - dmg);
 
-  spawnFloatText(defender.col, defender.row, `-${dmg}${crit > 1 ? ' 暴擊!' : ''}${campTag}`, attacker.faction === 'player' ? '#ffd56b' : '#ff6b6b');
-  addLog(`<span class="${attacker.faction==='player'?'c-blue':'c-red'}">${aStats.name}隊</span> 以${label}攻擊 <span class="${defender.faction==='player'?'c-blue':'c-red'}">${dStats.name}隊</span>，造成 <b>${dmg}</b> 傷害${campTag}`);
+  // 特技【威風】：攻擊或戰法命中額外削減敵軍 20 氣力
+  let majestyTag = '';
+  if (aStats.skills.includes('威風') && defender.hp > 0) {
+    defender.will = Math.max(0, defender.will - 20);
+    majestyTag = ' [威風-20氣]';
+  }
+
+  spawnFloatText(defender.col, defender.row, `-${dmg}${crit > 1 ? ' 暴擊!' : ''}${majestyTag}`, attacker.faction === 'player' ? '#ffd56b' : '#ff6b6b');
+  addLog(`<span class="${attacker.faction==='player'?'c-blue':'c-red'}">${aStats.name}隊</span> 以${label}攻擊 <span class="${defender.faction==='player'?'c-blue':'c-red'}">${dStats.name}隊</span>，造成 <b>${dmg}</b> 傷害${campTag}${majestyTag}`);
   checkUnitDefeated(attacker, defender);
+
+  // 特技【輔佐】：非連攜攻擊時，檢查鄰接友軍是否有【輔佐】發動支援追擊
+  if (!isAssist && defender.hp > 0) {
+    const assistAllies = units.filter(au => au.hp > 0 && au.id !== attacker.id && au.faction === attacker.faction && hasSkill(au, '輔佐') && hexDistance(au, defender) <= getUnitStats(au).troopInfo.range);
+    for (const helper of assistAllies) {
+      if (defender.hp <= 0) break;
+      addLog(`<span class="c-green">🤝【輔佐連攜】${getUnitStats(helper).name}隊發動支援追擊！</span>`);
+      dealCombatDamage(helper, defender, 0.55, '輔佐連攜', false, true);
+    }
+  }
 }
 
 function dealBuildingDamage(attacker, building, mult, label) {
-  if (building.type === 'fireball') {
-    triggerFireballExplosion(building, attacker.faction);
-    return;
-  }
+  if (building.type === 'fireball') { triggerFireballExplosion(building, attacker.faction); return; }
   const aStats = getUnitStats(attacker);
   const bInfo = BUILDINGS_INFO[building.type];
   const dmg = Math.floor((aStats.atk * 0.9 + 350) * mult);
   building.hp = Math.max(0, building.hp - dmg);
   spawnFloatText(building.col, building.row, `建築耐久 -${dmg}`, '#ffaa44');
-  addLog(`<span class="${attacker.faction==='player'?'c-blue':'c-red'}">${aStats.name}隊</span> 以${label}攻擊【${bInfo.name}】，耐久減少 ${dmg}！`);
   if (building.hp <= 0) {
     addLog(`<span class="c-gold">💥 軍事建築【${bInfo.name}】已被徹底摧毀！</span>`);
     state.buildings = state.buildings.filter(b => b.hp > 0);
@@ -1984,18 +2187,37 @@ function dealBuildingDamage(attacker, building, mult, label) {
 
 function dealCityDamage(attacker, city, mult, label) {
   const aStats = getUnitStats(attacker);
+  if (isOnWater(attacker) && city.waterProof) {
+    spawnFloatText(city.col, city.row, '🛡️不破水城免疫水上攻城!', '#4deeea');
+    addLog(`<span class="c-water">🛡️【不破水城】${city.name}不受水上部隊攻城影響，請從陸路進攻！</span>`);
+    return;
+  }
   const dmg = Math.floor((aStats.atk * 0.8 + 400) * mult);
   city.hp = Math.max(0, city.hp - dmg);
-  spawnFloatText(city.col, city.row, `耐久 -${dmg}`, '#ffaa44');
+  spawnFloatText(city.col, city.row, `城防 -${dmg}`, '#ffaa44');
   addLog(`<span class="c-gold">【攻城】${aStats.name}隊轟擊【${city.name}】，耐久度減少 ${dmg}！</span>`);
-  checkVictory();
+  checkCityConquered(city, attacker.faction);
+}
+
+function checkCityConquered(city, conquerorFaction) {
+  if (city.hp <= 0) {
+    city.faction = conquerorFaction;
+    city.hp = 3500;
+    city.maxHp = 4500;
+    recalculatePillarBonuses(true);
+    const fLabel = conquerorFaction === 'player' ? '🔵藍軍' : '🔴紅軍';
+    spawnFloatText(city.col, city.row, `🏯${fLabel}攻占${city.name}!`, '#ffd56b');
+    addLog(`<span class="c-gold">🏆【名城易主】${fLabel} 成功攻占戰略要衝【${city.name}】！</span>`);
+    gainTPForFaction(conquerorFaction, 30, `攻占${city.name}`);
+    checkVictory();
+  }
 }
 
 function checkUnitDefeated(attacker, defender) {
   if (defender.hp <= 0) {
     const dName = getUnitStats(defender).name;
     addLog(`<span class="c-gold">★ ${dName}隊 兵力耗盡，全軍潰散！</span>`);
-    if (attacker.faction === 'player') gainTP(25, `擊破${dName}隊`);
+    gainTPForFaction(attacker.faction, 25, `擊破${dName}隊`);
     checkVictory();
   }
 }
@@ -2008,36 +2230,61 @@ function finishUnitAction(u) {
 }
 
 function waitUnit() {
-  if (!state.selectedUnit) return;
-  finishUnitAction(state.selectedUnit);
+  if (state.selectedUnit) finishUnitAction(state.selectedUnit);
 }
 
-function gainTP(amount, reason) {
-  state.tp += amount;
-  addLog(`<span class="c-gold">【技巧值】${reason}，獲得 +${amount} TP（目前 ${state.tp} TP）</span>`);
+function gainTPForFaction(faction, amount, reason) {
+  if (faction === 'player') {
+    state.tpPlayer += amount;
+    addLog(`<span class="c-gold">【藍軍TP】${reason}，獲得 +${amount} TP（目前 ${state.tpPlayer} TP）</span>`);
+  } else {
+    state.tpEnemy += amount;
+    addLog(`<span class="c-red">【紅軍TP】${reason}，獲得 +${amount} TP（目前 ${state.tpEnemy} TP）</span>`);
+  }
   updateTopBar();
 }
 
 function researchTech() {
-  if (state.tp < 50) return;
-  state.tp -= 50; state.techLv += 1;
-  addLog(`<span class="c-gold">★ 技巧研發成功！全軍科技提升至 Lv.${state.techLv}！</span>`);
+  const activeFaction = (state.pvpMode && state.phase === 'enemy') ? 'enemy' : 'player';
+  if (activeFaction === 'player' && state.tpPlayer >= 50) {
+    state.tpPlayer -= 50; state.techLvPlayer++;
+    addLog(`<span class="c-gold">★ 藍軍科技研發成功！全軍科技提升至 Lv.${state.techLvPlayer}！</span>`);
+  } else if (activeFaction === 'enemy' && state.tpEnemy >= 50) {
+    state.tpEnemy -= 50; state.techLvEnemy++;
+    addLog(`<span class="c-gold">★ 紅軍科技研發成功！全軍科技提升至 Lv.${state.techLvEnemy}！</span>`);
+  }
   updateTopBar(); updateSidebar();
 }
 
-// ==================== 14. 回合推進與敵軍 AI ====================
-async function endPlayerTurn() {
-  if (state.phase !== 'player') return;
-  state.selectedUnit = null; state.selectedBuilding = null; setMode(null);
-  state.phase = 'enemy';
-  updateTopBar(); updateSidebar();
+// ==================== 14. 回合推進、雙人模式切換與 AI ====================
+function toggleGameMode() {
+  state.pvpMode = !state.pvpMode;
+  addLog(`<span class="c-purple">🔄 已切換為【${state.pvpMode ? '👥 雙人同機對戰（1P藍軍 vs 2P紅軍）' : '🤖 單人對戰 AI'}】模式！</span>`);
+  updateTopBar();
+  updateSidebar();
+}
 
-  triggerArrowTowersForFaction('player');
-  if (state.phase === 'gameover') return;
+async function endActiveFactionTurn() {
+  state.selectedUnit = null; state.selectedBuilding = null; state.selectedCityOrPort = null; setMode(null);
 
-  addLog(`<span class="c-red">--- 進入敵軍行動階段 ---</span>`);
-  await sleep(450);
-  runEnemyAI();
+  if (state.phase === 'player') {
+    triggerArrowTowersForFaction('player');
+    if (state.phase === 'gameover') return;
+    state.phase = 'enemy';
+    updateTopBar(); updateSidebar();
+
+    if (state.pvpMode) {
+      addLog(`<span class="c-red">=== 輪到 2P 紅軍行動階段 ===</span>`);
+    } else {
+      addLog(`<span class="c-red">--- 進入紅軍 AI 行動階段 ---</span>`);
+      await sleep(400);
+      runEnemyAI();
+    }
+  } else if (state.phase === 'enemy' && state.pvpMode) {
+    triggerArrowTowersForFaction('enemy');
+    if (state.phase === 'gameover') return;
+    startNewTurn();
+  }
 }
 
 async function runEnemyAI() {
@@ -2048,24 +2295,15 @@ async function runEnemyAI() {
       addLog(`<span class="c-red">${getUnitStats(eu).name}隊</span> 混亂中無法行動！`);
       eu.stun--; continue;
     }
-    await sleep(380);
+    await sleep(320);
     const eStats = getUnitStats(eu);
     const players = units.filter(u => u.hp > 0 && u.faction === 'player');
-    const playerCity = cities.find(c => c.faction === 'player');
+    const unownedPorts = state.ports.filter(p => p.owner !== 'enemy');
 
-    const nearbyFireShip = state.fireShips.find(fs => hexDistance(eu, fs) <= 2 && hexDistance(eu, fs) >= 2 &&
-      players.some(pu => hexDistance(fs, pu) <= 1 && !hasSkill(pu, '火神')));
-    if (nearbyFireShip) {
-      triggerFireShipExplosion(nearbyFireShip, 'enemy');
-      continue;
-    }
-
-    const nearbyFireball = state.buildings.find(b => b.hp > 0 && b.type === 'fireball' &&
-      hexDistance(eu, b) <= eStats.troopInfo.range && hexDistance(eu, b) >= 2 &&
-      players.some(pu => hexDistance(b, pu) <= 1 && !hasSkill(pu, '火神')));
-    if (nearbyFireball) {
-      triggerFireballExplosion(nearbyFireball, 'enemy');
-      continue;
+    // 停戰期或遠距離時，AI 懂得發動【強行】搶占港口或戰略要衝
+    if (eu.will >= 25 && unownedPorts.length > 0 && state.truceTurns > 0) {
+      eu.will -= 15; eu.forcedMarched = true;
+      addLog(`<span class="c-purple">🐎【AI強行】${eStats.name}隊發動急行軍搶占港口！</span>`);
     }
 
     const reach = computeReachable(eu);
@@ -2073,36 +2311,32 @@ async function runEnemyAI() {
     let bestScore = -9999;
     for (const h of [bestHex, ...reach]) {
       if (state.fireHexes[`${h.col},${h.row}`] && !eStats.skills.includes('火神')) continue;
+      let score = 0;
+      if (unownedPorts.some(p => p.col === h.col && p.row === h.row)) score += 120;
       let minDist = 99;
       for (const pu of players) minDist = Math.min(minDist, hexDistance(h, pu));
-      if (playerCity) minDist = Math.min(minDist, hexDistance(h, playerCity));
-      const score = -Math.abs(minDist - eStats.troopInfo.range) * 10;
+      for (const pc of cities.filter(c => c.faction !== 'enemy')) minDist = Math.min(minDist, hexDistance(h, pc));
+      score -= Math.abs(minDist - eStats.troopInfo.range) * 10;
       if (score > bestScore) { bestScore = score; bestHex = h; }
     }
     eu.col = bestHex.col; eu.row = bestHex.row;
+    checkPortCapture(eu);
 
-    await sleep(280);
-    const inRangePlayers = players.filter(pu => hexDistance(eu, pu) <= 2);
+    if (state.truceTurns > 0) continue;
+
+    await sleep(250);
+    const stratRange = eStats.skills.includes('鬼謀') ? 3 : 2;
+    const inRangePlayers = players.filter(pu => hexDistance(eu, pu) <= stratRange);
     const lowIntTarget = inRangePlayers.find(pu => pu.stun === 0 && !hasSkill(pu, '洞察') && getUnitStats(pu).int < eStats.int);
 
-    if (eu.will >= 15 && eStats.skills.includes('火神') && lowIntTarget) {
+    if (eu.will >= 15 && (eStats.skills.includes('火神') || eStats.skills.includes('鬼謀')) && lowIntTarget) {
       eu.will -= 15;
       igniteHex(lowIntTarget.col, lowIntTarget.row, eu);
       continue;
     }
 
-    if (eu.will >= 15 && eStats.skills.includes('虛實') && lowIntTarget) {
-      eu.will -= 15;
-      if (checkStratagemSuccess(eu, lowIntTarget)) {
-        lowIntTarget.stun = 1;
-        spawnFloatText(lowIntTarget.col, lowIntTarget.row, '虛實混亂!', '#ff77ff');
-        addLog(`<span class="c-red">【AI計略】${eStats.name}看穿 ${getUnitStats(lowIntTarget).name}隊智力破綻，施放【混亂】成功！</span>`);
-      }
-      continue;
-    }
-
     const atkTargets = players.filter(pu => hexDistance(eu, pu) <= eStats.troopInfo.range);
-    const bldTargets = state.buildings.filter(b => b.hp > 0 && b.type !== 'fireball' && b.faction === 'player' && hexDistance(eu, b) <= eStats.troopInfo.range);
+    const cityTargets = cities.filter(c => c.hp > 0 && c.faction !== 'enemy' && hexDistance(eu, c) <= eStats.troopInfo.range);
 
     if (atkTargets.length > 0) {
       atkTargets.sort((a, b) => a.hp - b.hp);
@@ -2110,16 +2344,12 @@ async function runEnemyAI() {
       if (eu.will >= 15) {
         eu.will -= 15;
         dealCombatDamage(eu, t, 1.25, `戰法【${eStats.troopInfo.tacticName}】`);
-        if (t.hp > 0 && eu.troop === 'spear' && hexDistance(eu, t) === 1) {
-          applyForcedDisplacement(eu, t, 'push');
-        }
+        if (t.hp > 0 && eu.troop === 'spear' && hexDistance(eu, t) === 1) applyForcedDisplacement(eu, t, 'push');
       } else {
         dealCombatDamage(eu, t, 1.0, '普通攻擊');
       }
-    } else if (bldTargets.length > 0) {
-      dealBuildingDamage(eu, bldTargets[0], 1.1, '拆除攻勢');
-    } else if (playerCity && hexDistance(eu, playerCity) <= eStats.troopInfo.range) {
-      dealCityDamage(eu, playerCity, 1.2, '攻城猛攻');
+    } else if (cityTargets.length > 0) {
+      dealCityDamage(eu, cityTargets[0], 1.2, '攻城猛攻');
     }
   }
   if (state.phase === 'gameover') return;
@@ -2127,12 +2357,18 @@ async function runEnemyAI() {
   triggerArrowTowersForFaction('enemy');
   if (state.phase === 'gameover') return;
 
-  await sleep(350);
+  await sleep(300);
   startNewTurn();
 }
 
 function startNewTurn() {
-  state.turn++; state.phase = 'player';
+  state.turn++;
+  state.phase = 'player';
+  if (state.truceTurns > 0) {
+    state.truceTurns--;
+    if (state.truceTurns === 0) addLog(`<span class="c-gold">⚔️【停戰協定到期】戰鼓雷鳴，雙方正式全面開戰！</span>`);
+  }
+
   for (const key of Object.keys(state.fireHexes)) {
     const [c, r] = key.split(',').map(Number);
     const u = getUnitAt(c, r);
@@ -2143,27 +2379,49 @@ function startNewTurn() {
     state.fireHexes[key]--;
     if (state.fireHexes[key] <= 0) delete state.fireHexes[key];
   }
+
+  // 港口每回合收益（+15 TP、占領者周邊或全軍補給 +10 氣力）
+  for (const port of state.ports) {
+    if (port.owner === 'player') {
+      state.tpPlayer += 15;
+      units.filter(u => u.hp > 0 && u.faction === 'player').forEach(u => u.will = Math.min(100, u.will + 10));
+      addLog(`<span class="c-water">⚓【${port.name}收益】藍軍獲得 +15 TP 與全軍 +10 氣力！</span>`);
+    } else if (port.owner === 'enemy') {
+      state.tpEnemy += 15;
+      units.filter(u => u.hp > 0 && u.faction === 'enemy').forEach(u => u.will = Math.min(100, u.will + 10));
+      addLog(`<span class="c-water">⚓【${port.name}收益】紅軍獲得 +15 TP 與全軍 +10 氣力！</span>`);
+    }
+  }
+
   for (const u of units) {
     if (u.hp <= 0) continue;
-    u.moved = false; u.acted = false; u.will = Math.min(100, u.will + 5);
+    u.moved = false; u.acted = false; u.forcedMarched = false;
+    u.will = Math.min(100, u.will + 5);
     if (u.faction === 'player' && u.stun > 0) { u.acted = true; u.moved = true; u.stun--; }
   }
 
   triggerDrumPlatforms();
-
-  const xun = ['上旬', '中旬', '下旬'][(state.turn - 1) % 3];
-  document.getElementById('turn-info').textContent = `255年 ${7 + Math.floor((state.turn - 1)/3)}月 ${xun} (第${state.turn}回合)`;
-  addLog(`<span class="c-gold">=== 進入第 ${state.turn} 回合（${xun}）===</span>`);
+  updateTurnBanner();
+  addLog(`<span class="c-gold">=== 進入第 ${state.turn} 回合 ===</span>`);
   updateTopBar(); updateSidebar(); checkVictory();
 }
 
+function updateTurnBanner() {
+  const xun = ['上旬', '中旬', '下旬'][(state.turn - 1) % 3];
+  const truceText = state.truceTurns > 0 ? ` [停戰剩${state.truceTurns}旬]` : '';
+  document.getElementById('turn-info').textContent = `255年 ${7 + Math.floor((state.turn - 1)/3)}月 ${xun} (第${state.turn}回合)${truceText}`;
+}
+
 function checkVictory() {
-  const changan = cities.find(c => c.id === 'changan');
-  const hanzhong = cities.find(c => c.id === 'hanzhong');
-  if (changan.hp <= 0 || units.filter(u => u.faction === 'enemy' && u.hp > 0).length === 0) {
-    state.phase = 'gameover'; alert('🏆 勝利！長安攻陷，蜀軍獲得勝利！');
-  } else if (hanzhong.hp <= 0 || units.filter(u => u.faction === 'player' && u.hp > 0).length === 0) {
-    state.phase = 'gameover'; alert('💀 敗北！漢中失守！');
+  const pAlive = units.filter(u => u.faction === 'player' && u.hp > 0).length;
+  const eAlive = units.filter(u => u.faction === 'enemy' && u.hp > 0).length;
+  const pCities = cities.filter(c => c.faction === 'player' && c.hp > 0).length;
+  const eCities = cities.filter(c => c.faction === 'enemy' && c.hp > 0).length;
+
+  if (eAlive === 0 || (eCities === 0 && pCities >= 4)) {
+    state.phase = 'gameover'; alert('🏆 藍軍大獲全勝！統一中原與長江流域！');
+  } else if (pAlive === 0 || (pCities === 0 && eCities >= 4)) {
+    state.phase = 'gameover'; alert('💀 紅軍大獲全勝！藍軍全線潰敗！');
   }
 }
 
@@ -2189,8 +2447,11 @@ function setMode(newMode) {
   if (u && newMode === 'move' && !u.moved) {
     state.reachableHexes = computeReachable(u);
   } else if (u && newMode) {
-    let range = getUnitStats(u).troopInfo.range;
-    if (['fire', 'stun', 'debate', 'detonate'].includes(newMode)) range = 2;
+    const uStats = getUnitStats(u);
+    let range = uStats.troopInfo.range;
+    if (['fire', 'stun', 'debate', 'detonate'].includes(newMode)) {
+      range = uStats.skills.includes('鬼謀') ? 3 : 2;
+    }
     if (['fireship', 'duel'].includes(newMode) || newMode.startsWith('build_')) range = 1;
 
     for (let r = 0; r < ROWS; r++) {
@@ -2207,33 +2468,44 @@ function setMode(newMode) {
 }
 
 function updateTopBar() {
-  document.getElementById('tp-info').textContent = `技巧值 (TP)：${state.tp} / 50 (科技 Lv.${state.techLv})`;
-  document.getElementById('btn-tech').disabled = (state.tp < 50 || state.phase !== 'player');
-  document.getElementById('btn-endturn').disabled = (state.phase !== 'player');
-  document.getElementById('btn-deputy').disabled = (state.phase !== 'player');
-  document.getElementById('btn-newgen').disabled = (state.phase !== 'player');
-  document.getElementById('btn-saveload').disabled = (state.phase === 'enemy');
+  updateTurnBanner();
+  document.getElementById('tp-info').textContent = `藍TP:${state.tpPlayer}(Lv.${state.techLvPlayer}) ｜ 紅TP:${state.tpEnemy}(Lv.${state.techLvEnemy})`;
+  const activeFaction = (state.pvpMode && state.phase === 'enemy') ? 'enemy' : 'player';
+  const activeTp = activeFaction === 'player' ? state.tpPlayer : state.tpEnemy;
+
+  document.getElementById('btn-mode-toggle').textContent = state.pvpMode ? '👥 雙人同機對戰' : '🤖 對戰AI';
+  document.getElementById('btn-tech').disabled = (activeTp < 50 || state.phase === 'gameover');
+  document.getElementById('btn-endturn').disabled = (state.phase === 'gameover' || (!state.pvpMode && state.phase === 'enemy'));
+  document.getElementById('btn-deputy').disabled = (state.phase === 'gameover' || (!state.pvpMode && state.phase === 'enemy'));
+  document.getElementById('btn-newgen').disabled = (state.phase === 'gameover' || (!state.pvpMode && state.phase === 'enemy'));
+  document.getElementById('btn-saveload').disabled = (!state.pvpMode && state.phase === 'enemy');
+
   const pInfo = document.getElementById('phase-info');
-  pInfo.textContent = state.phase === 'player' ? '蜀軍行動階段' : (state.phase === 'enemy' ? '敵軍行動中...' : '戰局結束');
-  pInfo.style.color = state.phase === 'player' ? '#6ec6ff' : '#ff7b7b';
+  if (state.phase === 'gameover') { pInfo.textContent = '戰局結束'; pInfo.style.color = '#ffd56b'; }
+  else if (state.phase === 'player') { pInfo.textContent = '🔵 藍軍行動階段'; pInfo.style.color = '#6ec6ff'; }
+  else { pInfo.textContent = state.pvpMode ? '🔴 紅軍(2P)行動階段' : '🔴 紅軍AI行動中...'; pInfo.style.color = '#ff7b7b'; }
 }
 
 function updateSidebar() {
   const u = state.selectedUnit;
   const b = state.selectedBuilding;
+  const cp = state.selectedCityOrPort;
   const details = document.getElementById('unit-details');
   const fLabel = document.getElementById('unit-faction');
 
   if (u) {
     const s = getUnitStats(u);
     const inCamp = hasCampProtection(u);
-    fLabel.textContent = u.faction === 'player' ? '蜀軍（我方）' : '敵軍';
+    const inPillar = hasPillarCityProtection(u);
+    fLabel.textContent = u.faction === 'player' ? '🔵 藍軍' : '🔴 紅軍';
     fLabel.style.color = u.faction === 'player' ? '#6ec6ff' : '#ff7b7b';
     details.innerHTML = `
       <div style="font-size:14px; font-weight:bold; color:#fff; margin-bottom:3px;">
         ${s.name}隊 <span style="font-size:11.5px; color:${s.onWater?'#4deeea':'#f3d28b'};">[${s.troopInfo.name}]</span>
+        ${u.forcedMarched ? '<span style="color:#cfa8ff; font-size:11px;">🐎強行中</span>' : ''}
         ${u.stun > 0 ? '<span style="color:#ff66ff;">【混亂】</span>' : ''}
-        ${inCamp ? '<span style="color:#8ce973; font-size:11px;">⛺陣庇護</span>' : ''}
+        ${inCamp ? '<span style="color:#8ce973; font-size:11px;">⛺陣</span>' : ''}
+        ${inPillar ? '<span style="color:#ffd56b; font-size:11px;">🏯梁柱庇護</span>' : ''}
       </div>
       <div style="font-size:11.5px; margin-bottom:4px;">副將：<b>${s.deputyName}</b> ｜ 兵力：<b>${u.hp}/${u.maxHp}</b> ｜ 氣力：<b>${u.will}/100</b></div>
       <div class="stat-grid">
@@ -2248,51 +2520,71 @@ function updateSidebar() {
       <div class="tactic-hint"><b>戰法【${s.troopInfo.tacticName}】</b>：${s.troopInfo.tacticDesc}</div>
       ${s.isDislike ? '<div class="warn-tag">⚠️ 警告：主副將互相厭惡！智力暴跌且神算失效！</div>' : ''}
     `;
+  } else if (cp) {
+    if (cp.isPort) {
+      fLabel.textContent = cp.owner === 'player' ? '🔵 藍軍港口' : (cp.owner === 'enemy' ? '🔴 紅軍港口' : '中立港口');
+      fLabel.style.color = '#4deeea';
+      details.innerHTML = `
+        <div style="font-size:14.5px; font-weight:bold; color:#fff; margin-bottom:4px;">⚓ 戰略港口：【${cp.name}】</div>
+        <div style="background:#1c2024; padding:7px; border-radius:4px; color:#b9f2ff; line-height:1.45;">${cp.desc}</div>
+      `;
+    } else {
+      fLabel.textContent = cp.faction === 'player' ? '🔵 藍軍城池' : (cp.faction === 'enemy' ? '🔴 紅軍城池' : '中立名城');
+      fLabel.style.color = cp.faction === 'player' ? '#6ec6ff' : (cp.faction === 'enemy' ? '#ff7b7b' : '#ccc');
+      details.innerHTML = `
+        <div style="font-size:14.5px; font-weight:bold; color:#fff; margin-bottom:4px;">
+          🏯 名城：【${cp.name}】 ${cp.waterProof ? '<span style="color:#4deeea; font-size:11px;">[🛡️免疫水上破城]</span>' : ''}
+          ${cp.pillarBonus ? '<span style="color:#ffd56b; font-size:11px;">[🔗梁柱防線]</span>' : ''}
+        </div>
+        <div style="font-size:12px; margin-bottom:5px;">城池耐久：<b>${cp.hp} / ${cp.maxHp}</b></div>
+        <div style="background:#1c2024; padding:7px; border-radius:4px; color:#e6dec8; line-height:1.45;">${cp.desc}</div>
+      `;
+    }
   } else if (b) {
     const bInfo = BUILDINGS_INFO[b.type];
-    fLabel.textContent = b.type === 'fireball' ? '火攻陷阱' : (b.faction === 'player' ? '我軍建築' : '敵軍建築');
-    fLabel.style.color = b.type === 'fireball' ? '#ff944d' : (b.faction === 'player' ? '#8ce973' : '#ff7b7b');
+    fLabel.textContent = b.type === 'fireball' ? '火攻陷阱' : (b.faction === 'player' ? '🔵藍軍建築' : '🔴紅軍建築');
+    fLabel.style.color = b.type === 'fireball' ? '#ff944d' : '#8ce973';
     details.innerHTML = `
-      <div style="font-size:14.5px; font-weight:bold; color:#fff; margin-bottom:5px;">
-        ${bInfo.icon} 軍事設施：【${bInfo.name}】
-      </div>
-      <div style="font-size:12px; margin-bottom:6px;">
-        建築耐久：<b>${b.hp} / ${b.maxHp}</b> ｜ 影響半徑：<b>${bInfo.range} 格</b>
-      </div>
-      <div style="background:#1c2024; padding:7px; border-radius:4px; color:#d8e6d3; line-height:1.45;">
-        ${bInfo.desc}
-      </div>
+      <div style="font-size:14.5px; font-weight:bold; color:#fff; margin-bottom:4px;">${bInfo.icon} 軍事設施：【${bInfo.name}】</div>
+      <div style="font-size:12px; margin-bottom:5px;">耐久：<b>${b.hp} / ${b.maxHp}</b> ｜ 半徑：<b>${bInfo.range} 格</b></div>
+      <div style="background:#1c2024; padding:7px; border-radius:4px; color:#d8e6d3; line-height:1.45;">${bInfo.desc}</div>
     `;
   } else {
     fLabel.textContent = '未選擇';
-    details.innerHTML = '點擊部隊查看戰法：槍兵<b>【突出】</b>可將敵人推入火球引爆，戟兵<b>【熊手】</b>可將敵人拉入陷阱，騎兵<b>【突破】</b>可穿刺敵陣！';
+    details.innerHTML = '點擊部隊、名城或港口查看情報。利用<b>【🐎強行】</b>搶占漢津港與白馬港，或點擊<b>「♟️圍棋選城開局」</b>體驗二分天下輪流落子！';
   }
 
-  const canAct = u && u.faction === 'player' && !u.acted && state.phase === 'player';
+  const canControlUnit = u && !u.acted && (
+    (state.phase === 'player' && u.faction === 'player') ||
+    (state.pvpMode && state.phase === 'enemy' && u.faction === 'enemy')
+  );
+  const stratRange = u && hasSkill(u, '鬼謀') ? 3 : 2;
   const inForest = u && MAP_LAYOUT[u.row][u.col] === 1;
   const nearWater = u && (isOnWater(u) || getNeighbors(u.col, u.row).some(n => MAP_LAYOUT[n.row][n.col] === 3));
-  const hasFireShipInRange = u && state.fireShips.some(fs => hexDistance(u, fs) <= 2);
+  const hasFireShipInRange = u && state.fireShips.some(fs => hexDistance(u, fs) <= stratRange);
   const hasAdjEnemy = u && units.some(eu => eu.hp > 0 && eu.faction !== u.faction && hexDistance(u, eu) === 1);
-  const hasNearEnemy = u && units.some(eu => eu.hp > 0 && eu.faction !== u.faction && hexDistance(u, eu) <= 2);
+  const hasNearEnemy = u && units.some(eu => eu.hp > 0 && eu.faction !== u.faction && hexDistance(u, eu) <= stratRange);
   const canBuildNearby = u && getNeighbors(u.col, u.row).some(n => isHexEmptyForBuild(n.col, n.row));
+  const noTruce = state.truceTurns === 0;
 
-  document.getElementById('cmd-move').disabled = !(canAct && !u.moved);
-  document.getElementById('cmd-attack').disabled = !canAct;
-  document.getElementById('cmd-tactic').disabled = !(canAct && u.will >= 15);
+  document.getElementById('cmd-move').disabled = !(canControlUnit && !u.moved);
+  document.getElementById('cmd-march').disabled = !(canControlUnit && !u.moved && !u.forcedMarched && u.will >= 15);
+  document.getElementById('cmd-attack').disabled = !(canControlUnit && noTruce);
+  document.getElementById('cmd-tactic').disabled = !(canControlUnit && noTruce && u.will >= 15);
   document.getElementById('cmd-tactic').textContent = u ? `戰法:${getUnitStats(u).troopInfo.tacticName}` : '兵種戰法';
-  document.getElementById('cmd-fire').disabled = !(canAct && u.will >= 15);
-  document.getElementById('cmd-stun').disabled = !(canAct && u.will >= 15);
-  document.getElementById('cmd-ambush').disabled = !(canAct && u.will >= 15 && inForest);
-  document.getElementById('cmd-fireship').disabled = !(canAct && u.will >= 20 && nearWater);
-  document.getElementById('cmd-detonate').disabled = !(canAct && hasFireShipInRange);
-  document.getElementById('cmd-duel').disabled = !(canAct && u.will >= 15 && hasAdjEnemy);
-  document.getElementById('cmd-debate').disabled = !(canAct && u.will >= 15 && hasNearEnemy);
-  document.getElementById('cmd-build_tower').disabled = !(canAct && u.will >= 15 && canBuildNearby);
-  document.getElementById('cmd-build_camp').disabled = !(canAct && u.will >= 15 && canBuildNearby);
-  document.getElementById('cmd-build_drum').disabled = !(canAct && u.will >= 15 && canBuildNearby);
-  document.getElementById('cmd-build_wall').disabled = !(canAct && u.will >= 15 && canBuildNearby);
-  document.getElementById('cmd-build_fireball').disabled = !(canAct && u.will >= 15 && canBuildNearby);
-  document.getElementById('cmd-wait').disabled = !canAct;
+  document.getElementById('cmd-fire').disabled = !(canControlUnit && noTruce && u.will >= 15);
+  document.getElementById('cmd-stun').disabled = !(canControlUnit && noTruce && u.will >= 15);
+  document.getElementById('cmd-ambush').disabled = !(canControlUnit && noTruce && u.will >= 15 && inForest);
+  document.getElementById('cmd-fireship').disabled = !(canControlUnit && u.will >= 20 && nearWater);
+  document.getElementById('cmd-detonate').disabled = !(canControlUnit && noTruce && hasFireShipInRange);
+  document.getElementById('cmd-duel').disabled = !(canControlUnit && noTruce && u.will >= 15 && hasAdjEnemy);
+  document.getElementById('cmd-debate').disabled = !(canControlUnit && noTruce && u.will >= 15 && hasNearEnemy);
+  document.getElementById('cmd-build_tower').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
+  document.getElementById('cmd-build_camp').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
+  document.getElementById('cmd-build_drum').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
+  document.getElementById('cmd-build_wall').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
+  document.getElementById('cmd-build_fireball').disabled = !(canControlUnit && u.will >= 15 && canBuildNearby);
+  document.getElementById('cmd-wait').disabled = !canControlUnit;
 
   ['move','attack','tactic','fire','stun','ambush','fireship','detonate','duel','debate','build_tower','build_camp','build_drum','build_wall','build_fireball'].forEach(m => {
     document.getElementById(`cmd-${m}`).classList.toggle('active', state.mode === m);
@@ -2300,9 +2592,10 @@ function updateSidebar() {
 }
 
 function openFormationModal() {
+  const activeFaction = (state.pvpMode && state.phase === 'enemy') ? 'enemy' : 'player';
   const list = document.getElementById('deputy-config-list');
   list.innerHTML = '';
-  units.filter(u => u.faction === 'player' && u.hp > 0).forEach(u => {
+  units.filter(u => u.faction === activeFaction && u.hp > 0).forEach(u => {
     const m = GENERALS[u.main];
     const row = document.createElement('div');
     row.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:#181b1f; padding:8px 12px; border-radius:5px; gap:8px; border:1px solid #383e45;';
@@ -2317,7 +2610,8 @@ function openFormationModal() {
       if (depId !== u.main && GENERALS[depId]) {
         const dg = GENERALS[depId];
         const dislikeWarn = (m.dislike.includes(depId) || dg.dislike.includes(u.main)) ? ' ⚠️厭惡' : '';
-        depOpts += `<option value="${depId}" ${u.deputy === depId ? 'selected' : ''}>副將：${dg.name} (智${dg.int}/${dg.skill}${dislikeWarn})</option>`;
+        const comboBan = (state.banAuxMajesty && ((m.skill === '輔佐' && dg.skill === '威風') || (m.skill === '威風' && dg.skill === '輔佐'))) ? ' 🚫禁配' : '';
+        depOpts += `<option value="${depId}" ${u.deputy === depId ? 'selected' : ''}>副將：${dg.name} (${dg.skill}${dislikeWarn}${comboBan})</option>`;
       }
     });
 
@@ -2340,24 +2634,25 @@ function changeUnitTroop(unitId, newTroop) {
   const target = units.find(u => u.id === unitId);
   if (!target || target.troop === newTroop) return;
   const cost = state.turn === 1 ? 0 : 5;
-  if (target.will < cost) {
-    alert(`${GENERALS[target.main].name}隊氣力不足 ${cost}，無法更換兵裝！`);
-    openFormationModal();
-    return;
-  }
-  target.will -= cost;
-  target.troop = newTroop;
-  const tInfo = TROOP_TYPES[newTroop];
-  addLog(`<span class="c-blue">⚔️【兵裝整編】${GENERALS[target.main].name}隊更換兵裝為【${tInfo.name}】（戰法：${tInfo.tacticName}）${cost > 0 ? `，消耗 ${cost} 氣力` : ''}！</span>`);
-  if (state.selectedUnit && state.selectedUnit.id === target.id && state.mode === 'move') {
-    state.reachableHexes = computeReachable(target);
-  }
+  if (target.will < cost) { alert(`${GENERALS[target.main].name}隊氣力不足 ${cost}！`); openFormationModal(); return; }
+  target.will -= cost; target.troop = newTroop;
+  addLog(`<span class="c-blue">⚔️【兵裝整編】${GENERALS[target.main].name}隊更換兵裝為【${TROOP_TYPES[newTroop].name}】！</span>`);
+  if (state.selectedUnit && state.selectedUnit.id === target.id && state.mode === 'move') state.reachableHexes = computeReachable(target);
   updateSidebar();
 }
 
 function assignDeputy(unitId, depId) {
   const target = units.find(u => u.id === unitId);
   if (!target) return;
+  if (depId && state.banAuxMajesty) {
+    const mSkill = GENERALS[target.main].skill;
+    const dSkill = GENERALS[depId].skill;
+    if ((mSkill === '輔佐' && dSkill === '威風') || (mSkill === '威風' && dSkill === '輔佐')) {
+      alert('⚖️ 競技對戰規則已啟用：禁止將【輔佐】與【威風】編入同一支部隊！');
+      openFormationModal();
+      return;
+    }
+  }
   units.forEach(u => { if (u.deputy === depId) u.deputy = null; });
   target.deputy = depId || null;
   updateSidebar();
@@ -2365,18 +2660,16 @@ function assignDeputy(unitId, depId) {
 
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-// ==================== 16. Canvas 六角格、軍事建築與部隊渲染（支援滑鼠與觸控） ====================
+// ==================== 16. Canvas 六角格、名城、港口與部隊渲染 ====================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') {
-    state.hoveredHex = clientToHex(e.clientX, e.clientY);
-  }
+  if (e.pointerType === 'mouse') state.hoveredHex = clientToHex(e.clientX, e.clientY);
 });
 
 canvas.addEventListener('click', e => {
-  if (state.phase !== 'player') return;
+  if (state.phase === 'gameover' || (!state.pvpMode && state.phase === 'enemy')) return;
   const hex = clientToHex(e.clientX, e.clientY);
   if (!hex) return;
   state.hoveredHex = hex;
@@ -2388,19 +2681,30 @@ canvas.addEventListener('click', e => {
 
   const clickedUnit = getUnitAt(hex.col, hex.row);
   const clickedBuilding = getBuildingAt(hex.col, hex.row);
+  const clickedCity = getCityAt(hex.col, hex.row);
+  const clickedPort = getPortAt(hex.col, hex.row);
+
+  state.selectedUnit = null;
+  state.selectedBuilding = null;
+  state.selectedCityOrPort = null;
 
   if (clickedUnit) {
     state.selectedUnit = clickedUnit;
-    state.selectedBuilding = null;
-    if (clickedUnit.faction === 'player' && !clickedUnit.moved && !clickedUnit.acted) setMode('move');
-    else setMode(null);
+    const canMove = !clickedUnit.moved && !clickedUnit.acted && (
+      (state.phase === 'player' && clickedUnit.faction === 'player') ||
+      (state.pvpMode && state.phase === 'enemy' && clickedUnit.faction === 'enemy')
+    );
+    setMode(canMove ? 'move' : null);
+  } else if (clickedCity) {
+    state.selectedCityOrPort = { ...clickedCity, isPort: false };
+    setMode(null);
+  } else if (clickedPort) {
+    state.selectedCityOrPort = { ...clickedPort, isPort: true };
+    setMode(null);
   } else if (clickedBuilding) {
-    state.selectedUnit = null;
     state.selectedBuilding = clickedBuilding;
     setMode(null);
   } else {
-    state.selectedUnit = null;
-    state.selectedBuilding = null;
     setMode(null);
   }
 });
@@ -2425,18 +2729,16 @@ function render() {
     for (let c = 0; c < COLS; c++) {
       const { x, y } = hexToPixel(c, r);
       const t = MAP_LAYOUT[r][c];
-      let fill = '#394736';
-      let stroke = '#576354';
+      let fill = '#394736', stroke = '#576354';
       if (t === 1) fill = '#243b24';
       if (t === 2) fill = '#4a4640';
       if (t === 3) { fill = '#1a4966'; stroke = '#2c6e91'; }
 
       drawHex(x, y, HEX_R - 1, fill, stroke, 1);
-
       ctx.textAlign = 'center';
-      if (t === 1) { ctx.fillStyle = '#4e7a4e'; ctx.font = '11px sans-serif'; ctx.fillText('🌲森林', x, y + 22); }
-      else if (t === 2) { ctx.fillStyle = '#8c857b'; ctx.font = '12px sans-serif'; ctx.fillText('⛰️山地', x, y + 5); }
-      else if (t === 3) { ctx.fillStyle = '#5bb5e0'; ctx.font = '11px sans-serif'; ctx.fillText('〰️漢水', x, y + 22); }
+      if (t === 1) { ctx.fillStyle = '#4e7a4e'; ctx.font = '10px sans-serif'; ctx.fillText('🌲森林', x, y + 21); }
+      else if (t === 2) { ctx.fillStyle = '#8c857b'; ctx.font = '11px sans-serif'; ctx.fillText('⛰️山地', x, y + 4); }
+      else if (t === 3) { ctx.fillStyle = '#5bb5e0'; ctx.font = '10px sans-serif'; ctx.fillText('〰️水域', x, y + 21); }
 
       if (state.reachableHexes.some(h => h.col === c && h.row === r)) {
         drawHex(x, y, HEX_R - 2, 'rgba(80, 210, 120, 0.35)', '#6bff95', 2);
@@ -2447,7 +2749,7 @@ function render() {
       }
       if (state.fireHexes[`${c},${r}`]) {
         drawHex(x, y, HEX_R - 3, 'rgba(255, 90, 20, 0.45)', '#ff6a00', 2);
-        ctx.font = '19px sans-serif'; ctx.fillText('🔥', x, y + 6);
+        ctx.font = '18px sans-serif'; ctx.fillText('🔥', x, y + 5);
       }
       if (state.hoveredHex && state.hoveredHex.col === c && state.hoveredHex.row === r) {
         drawHex(x, y, HEX_R - 1, 'rgba(255,255,255,0.12)', '#ffe396', 2.5);
@@ -2455,80 +2757,59 @@ function render() {
     }
   }
 
-  // 2. 城池繪製
+  // 2. 戰略港口繪製（漢津港／白馬港）
+  for (const port of state.ports) {
+    const { x, y } = hexToPixel(port.col, port.row);
+    const pFill = port.owner === 'player' ? '#174d7a' : (port.owner === 'enemy' ? '#7a1728' : '#2a3d4d');
+    drawHex(x, y, HEX_R - 4, pFill, '#4deeea', 2);
+    ctx.fillStyle = '#a8f9ff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`⚓${port.name}`, x, y + 4);
+  }
+
+  // 3. 10 座名城繪製
   for (const city of cities) {
     if (city.hp <= 0) continue;
     const { x, y } = hexToPixel(city.col, city.row);
-    drawHex(x, y, HEX_R - 2, city.faction === 'player' ? '#1c3b5e' : '#5e1c1c', '#f3d28b', 3);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 13.5px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`🏯${city.name}`, x, y - 2);
-    ctx.font = '11px sans-serif'; ctx.fillStyle = '#ffd56b';
-    ctx.fillText(`耐久:${city.hp}`, x, y + 14);
+    const cFill = city.faction === 'player' ? '#1c3b5e' : (city.faction === 'enemy' ? '#5e1c1c' : '#3a3d42');
+    const cStroke = city.waterProof ? '#4deeea' : (city.pillarBonus ? '#ffd56b' : '#c99e57');
+    drawHex(x, y, HEX_R - 2, cFill, cStroke, city.pillarBonus ? 3 : 2);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${city.waterProof?'🛡️':'🏯'}${city.name}`, x, y - 3);
+    ctx.font = '10px sans-serif'; ctx.fillStyle = '#ffd56b';
+    ctx.fillText(`${city.hp}`, x, y + 12);
   }
 
-  // 3. 軍事建築繪製
+  // 4. 軍事建築繪製
   for (const b of state.buildings) {
     if (b.hp <= 0) continue;
     const { x, y } = hexToPixel(b.col, b.row);
     const bInfo = BUILDINGS_INFO[b.type];
     const isFireball = b.type === 'fireball';
     const isBlue = b.faction === 'player';
-    const isSelected = state.selectedBuilding && state.selectedBuilding.id === b.id;
-
-    if (isSelected && bInfo.range > 0) {
-      for (let rr = 0; rr < ROWS; rr++) {
-        for (let cc = 0; cc < COLS; cc++) {
-          if (hexDistance(b, { col: cc, row: rr }) <= bInfo.range && !(cc === b.col && rr === b.row)) {
-            const pos = hexToPixel(cc, rr);
-            drawHex(
-              pos.x, pos.y, HEX_R - 3,
-              isFireball ? 'rgba(255, 110, 40, 0.22)' : (isBlue ? 'rgba(100, 220, 255, 0.16)' : 'rgba(255, 100, 100, 0.16)'),
-              isFireball ? '#ff944d' : (isBlue ? '#6ec6ff' : '#ff7b7b'),
-              1.2
-            );
-          }
-        }
-      }
-    }
 
     if (isFireball) {
-      ctx.beginPath();
-      ctx.arc(x, y - 1, 17, 0, Math.PI * 2);
-      ctx.fillStyle = '#5c280a';
-      ctx.fill();
-      ctx.lineWidth = isSelected ? 3 : 2;
-      ctx.strokeStyle = isSelected ? '#ffe875' : '#ff8c42';
-      ctx.stroke();
-      ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(bInfo.icon, x, y - 3);
-      ctx.fillStyle = '#ffd56b'; ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(bInfo.name, x, y + 11);
+      ctx.beginPath(); ctx.arc(x, y - 1, 16, 0, Math.PI * 2);
+      ctx.fillStyle = '#5c280a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ff8c42'; ctx.stroke();
+      ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bInfo.icon, x, y - 2);
+      ctx.fillStyle = '#ffd56b'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(bInfo.name, x, y + 10);
     } else {
-      drawHex(x, y, HEX_R - 6, isBlue ? '#234a3c' : '#522525', isSelected ? '#ffe875' : (isBlue ? '#8ce973' : '#ff8c8c'), isSelected ? 3 : 2);
-      ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(bInfo.icon, x, y - 3);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(bInfo.name, x, y + 11);
-
-      const barW = 36, barH = 4, ratio = b.hp / b.maxHp;
-      ctx.fillStyle = '#111'; ctx.fillRect(x - barW/2, y + 16, barW, barH);
-      ctx.fillStyle = '#8ce973'; ctx.fillRect(x - barW/2, y + 16, barW * ratio, barH);
+      drawHex(x, y, HEX_R - 6, isBlue ? '#234a3c' : '#522525', isBlue ? '#8ce973' : '#ff8c8c', 2);
+      ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bInfo.icon, x, y - 2);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10.5px sans-serif'; ctx.fillText(bInfo.name, x, y + 11);
     }
   }
 
-  // 4. 火船繪製
+  // 5. 火船繪製
   for (const fs of state.fireShips) {
     if (fs.hp <= 0) continue;
     const { x, y } = hexToPixel(fs.col, fs.row);
-    ctx.beginPath();
-    ctx.arc(x, y - 2, 16, 0, Math.PI * 2);
-    ctx.fillStyle = '#6e2c00'; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#ff9933'; ctx.stroke();
-    ctx.fillStyle = '#ffd56b'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.beginPath(); ctx.arc(x, y - 2, 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#6e2c00'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ff9933'; ctx.stroke();
+    ctx.fillStyle = '#ffd56b'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('⛵火船', x, y + 3);
   }
 
-  // 5. 部隊繪製
+  // 6. 部隊繪製
   for (const u of units) {
     if (u.hp <= 0) continue;
     const { x, y } = hexToPixel(u.col, u.row);
@@ -2536,35 +2817,34 @@ function render() {
     const isBlue = u.faction === 'player';
     const isSelected = state.selectedUnit && state.selectedUnit.id === u.id;
 
-    ctx.beginPath();
-    ctx.arc(x, y - 3, 21, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y - 3, 20, 0, Math.PI * 2);
     ctx.fillStyle = u.acted ? '#3a3f45' : (isBlue ? '#1e62b5' : '#b52828');
     ctx.fill();
     ctx.lineWidth = isSelected ? 3.5 : 2;
     ctx.strokeStyle = isSelected ? '#ffe875' : (s.onWater ? '#4deeea' : '#e8dcc5');
     ctx.stroke();
 
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.name, x, y - 4);
-    ctx.font = '10px sans-serif'; ctx.fillStyle = s.onWater ? '#7ef9f5' : '#ffe5a3';
-    ctx.fillText(s.onWater ? `⛵戰船(${s.naval})` : s.troopInfo.name, x, y + 9);
+    ctx.font = '9.5px sans-serif'; ctx.fillStyle = s.onWater ? '#7ef9f5' : '#ffe5a3';
+    ctx.fillText(s.onWater ? `⛵戰船(${s.naval})` : s.troopInfo.name, x, y + 8);
 
-    const barW = 42, barH = 5, ratio = u.hp / u.maxHp;
-    ctx.fillStyle = '#111'; ctx.fillRect(x - barW/2, y + 19, barW, barH);
+    const barW = 40, barH = 4.5, ratio = u.hp / u.maxHp;
+    ctx.fillStyle = '#111'; ctx.fillRect(x - barW/2, y + 18, barW, barH);
     ctx.fillStyle = ratio > 0.5 ? '#52e076' : (ratio > 0.25 ? '#f5b942' : '#ff4d4d');
-    ctx.fillRect(x - barW/2, y + 19, barW * ratio, barH);
+    ctx.fillRect(x - barW/2, y + 18, barW * ratio, barH);
 
     if (u.stun > 0) {
-      ctx.fillStyle = '#ff66ff'; ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('💫混亂', x, y - 26);
+      ctx.fillStyle = '#ff66ff'; ctx.font = 'bold 11.5px sans-serif';
+      ctx.fillText('💫混亂', x, y - 25);
     }
   }
 
-  // 6. 浮動文字
+  // 7. 浮動文字
   for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
     const ft = state.floatingTexts[i];
     ctx.globalAlpha = ft.alpha; ctx.fillStyle = ft.color;
-    ctx.font = 'bold 14.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(ft.text, ft.x, ft.y);
     ctx.globalAlpha = 1.0;
     ft.y += ft.vy; ft.alpha -= 0.015;
@@ -2573,11 +2853,10 @@ function render() {
   requestAnimationFrame(render);
 }
 
-// 初始化戰場並載入本地保存的名冊
+// 初始化戰場
 initDefaultBattlefield();
-const initialSavedCount = getSavedCustomGenerals().length;
-addLog(`<span class="c-gold">歡迎來到《三國志11 威力加強版戰棋 v4.0》！</span>`);
-addLog(`<span class="c-blue">【戰術提示】張飛（槍兵／鬥神）已登場！施展「突出」擊退敵軍撞入火球，或用關羽「熊手」將敵軍拉入陷阱吧！${initialSavedCount > 0 ? `（已載入 ${initialSavedCount} 名永久保存的自訂武將）` : ''}</span>`);
+addLog(`<span class="c-gold">歡迎來到《三國志11 威力加強版戰棋 v5.0》！</span>`);
+addLog(`<span class="c-purple">♟️【大局觀玩法】點擊上方「圍棋選城開局」可進行二分天下輪流落子選城；戰場上善用【🐎強行】搶占漢津港與白馬港！</span>`);
 updateTopBar();
 updateSidebar();
 render();
